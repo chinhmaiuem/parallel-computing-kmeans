@@ -1,0 +1,100 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17">
+  <diagram id="pcam-a1-dot-product" name="PCAM - Bài A1 (Dot Product CUDA)">
+    <mxGraphModel dx="1280" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="MÔ HÌNH PCAM — BÀI A1: TÍCH VÔ HƯỚNG 2 VECTOR (CUDA SHARED MEMORY REDUCTION)" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#1A237E;" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="1000" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Stage 1: Partitioning -->
+        <mxCell id="p_box" value="1. PARTITIONING (Phân hoạch dữ liệu)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontStyle=1;fontSize=13;startSize=32;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="240" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="p_in" value="Input Vectors&#xa;a[0..N-1], b[0..N-1]&#xa;(float32, Global Mem)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=12;" vertex="1" parent="p_box">
+          <mxGeometry x="20" y="50" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p_tasks" value="N tác vụ mịn độc lập:&#xa;T_0: p_0 = a[0] * b[0]&#xa;T_1: p_1 = a[1] * b[1]&#xa;...&#xa;T_{N-1}: p_{N-1} = a[N-1]*b[N-1]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=12;" vertex="1" parent="p_box">
+          <mxGeometry x="20" y="150" width="200" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="p_note" value="Đặc điểm:&#xa;- 100% độc lập ở pha nhân&#xa;- Memory-bound (0.25 FLOP/B)" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="p_box">
+          <mxGeometry x="20" y="280" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;" edge="1" parent="p_box" source="p_in" target="p_tasks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Stage 2: Communication -->
+        <mxCell id="c_box" value="2. COMMUNICATION (Truyền thông)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontStyle=1;fontSize=13;startSize=32;" vertex="1" parent="1">
+          <mxGeometry x="320" y="80" width="240" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="c_map" value="Pha Map (Nhân từng phần tử)&#xa;Không cần truyền thông" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="c_box">
+          <mxGeometry x="20" y="50" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="c_red" value="Pha Reduce (Tổng toàn cục)&#xa;Cây nhị phân (Tree Reduction)&#xa;p0+p1, p2+p3 ...&#xa;Độ sâu: O(log2 N) bước" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=12;" vertex="1" parent="c_box">
+          <mxGeometry x="20" y="140" width="200" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="c_note" value="Tránh nghẽn cổ chai:&#xa;Không dùng N lệnh atomicAdd&#xa;lên 1 biến Global duy nhất" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;align=left;spacingLeft=8;" vertex="1" parent="c_box">
+          <mxGeometry x="20" y="280" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e_c1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2E7D32;" edge="1" parent="c_box" source="c_map" target="c_red">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Stage 3: Agglomeration -->
+        <mxCell id="a_box" value="3. AGGLOMERATION (Gộp cụm)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#EF6C00;fontStyle=1;fontSize=13;startSize=32;" vertex="1" parent="1">
+          <mxGeometry x="600" y="80" width="240" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="a_stride" value="Cấp Thread (Register)&#xa;Grid-Stride Loop cộng dồn&#xa;vào double local_sum" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EF6C00;fontSize=12;" vertex="1" parent="a_box">
+          <mxGeometry x="20" y="50" width="200" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="a_shmem" value="Cấp Block (Shared Memory)&#xa;sdata[B] (B = 128/256/512)&#xa;Tree Reduction + __syncthreads()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#EF6C00;fontSize=12;" vertex="1" parent="a_box">
+          <mxGeometry x="20" y="150" width="200" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="a_global" value="Cấp Grid (1 ghi / Block)&#xa;tid==0 ghi partial_sums[bid]&#xa;hoặc 1 atomicAdd/Block" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFCC80;strokeColor=#EF6C00;fontSize=12;" vertex="1" parent="a_box">
+          <mxGeometry x="20" y="260" width="200" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="e_a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#EF6C00;" edge="1" parent="a_box" source="a_stride" target="a_shmem">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_a2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#EF6C00;" edge="1" parent="a_box" source="a_shmem" target="a_global">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Stage 4: Mapping -->
+        <mxCell id="m_box" value="4. MAPPING (Ánh xạ Tesla T4)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontStyle=1;fontSize=13;startSize=32;" vertex="1" parent="1">
+          <mxGeometry x="880" y="80" width="250" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="m_gpu" value="NVIDIA Tesla T4 (sm_75)&#xa;40 SM | 2560 CUDA Cores&#xa;Băng thông ~320 GB/s" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6A1B9A;fontSize=12;" vertex="1" parent="m_box">
+          <mxGeometry x="20" y="50" width="210" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="m_grid" value="Grid 1D -> 40 SM&#xa;Block: B in {128, 256, 512}&#xa;Warp (32 threads) đọc liên tiếp&#xa;-> Coalesced Global Memory" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#6A1B9A;fontSize=12;" vertex="1" parent="m_box">
+          <mxGeometry x="20" y="150" width="210" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="m_time" value="Đo 4 pha (cudaEvent/chrono):&#xa;Init | H2D | Kernel | D2H&#xa;Kiểm chứng sai số &lt;= 1e-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#CE93D8;strokeColor=#6A1B9A;fontSize=12;" vertex="1" parent="m_box">
+          <mxGeometry x="20" y="265" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="e_m1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#6A1B9A;" edge="1" parent="m_box" source="m_gpu" target="m_grid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_m2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#6A1B9A;" edge="1" parent="m_box" source="m_grid" target="m_time">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Inter-stage arrows -->
+        <mxCell id="arr_pc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#37474F;" edge="1" parent="1" source="p_box" target="c_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr_ca" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#37474F;" edge="1" parent="1" source="c_box" target="a_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="arr_am" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#37474F;" edge="1" parent="1" source="a_box" target="m_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
