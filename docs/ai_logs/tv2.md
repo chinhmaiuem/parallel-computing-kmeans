@@ -17,6 +17,19 @@
 - **Kiểm chứng:** Chạy đạt với GCC 14.2.0 ở chế độ C++17, bật `-Wall -Wextra -Wpedantic -Werror`. Test kiểm tra cùng seed, `K=1`, `K=N`, dòng trùng tọa độ và dữ liệu sai kích thước.
 - **Commit/issue liên quan:** `Thêm khởi tạo tâm ngẫu nhiên theo seed`.
 
+### 2. Khởi tạo K-means++
+
+- **Thời gian:** 2026-12-05
+- **Người sử dụng:** Đinh Công Khang
+- **Công cụ/mô hình:** Xem mục 1.
+- **Mục đích:** Hoàn thiện bộ khởi tạo chung cho A2.
+- **Prompt hoặc tóm tắt prompt:** Tiếp tục riêng bước K-means++, kiểm thử và dừng để duyệt trước khi làm CUDA `atomicAdd`.
+- **Kết quả:** AI hỗ trợ viết hàm khởi tạo, kiểm thử trên host và tài liệu giải thích cách chọn tâm.
+- **Phần đã sử dụng:** Lấy mẫu theo `D(x)^2`, tích lũy bằng `double`, lấy dòng chưa chọn có chỉ số nhỏ nhất nếu tổng trọng số bằng 0 và kiểm tra bằng bảng khoảng cách tính tay.
+- **Chỉnh sửa của nhóm:** Nhóm đã chốt dùng chung giao diện `kmeans.hpp`, `std::mt19937(seed)` và tích lũy bằng `double` cho cả ba backend.
+- **Kiểm chứng:** Cả hai bộ khởi tạo chạy đạt trên GCC 14.2.0 với `-O2` và với `-D_GLIBCXX_DEBUG`. K-means++ được kiểm tra trên 64 seed, dữ liệu trùng, tọa độ lớn và dữ liệu sai kích thước.
+- **Commit/issue liên quan:** `Thêm khởi tạo tâm K-means++ với trọng số tích lũy bằng double`.
+
 <!--
 ### 1 (Copy mẫu này cho mỗi lần sử dụng AI)
 - **Thời gian:** YYYY-MM-DD
