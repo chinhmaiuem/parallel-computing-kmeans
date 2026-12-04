@@ -1,4 +1,4 @@
-# Nhật ký Sử dụng AI — Thành viên 2 (Kỹ sư CUDA & Tối ưu hóa — Bài A2)
+# Nhật ký Sử dụng AI — Thành viên 2 (CUDA & Tối ưu hóa — Bài A2)
 
 > Ghi lại mỗi lần sử dụng AI khi làm việc trên nhánh của Thành viên 2. Cuối kỳ Thành viên 3 sẽ tổng hợp từ đây sang `AI_USAGE.md`.
 
