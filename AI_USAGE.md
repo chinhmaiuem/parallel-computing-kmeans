@@ -1,5 +1,8 @@
 # Nhật ký Công khai Sử dụng AI (AI_USAGE)
 
+> Cập nhật thành viên 3 ngày 2026-12-04: xem [nhật ký chi tiết](docs/ai_logs/tv3.md).
+> Codex hỗ trợ mã công cụ và bản thảo tài liệu; chưa có kết quả thực nghiệm CUDA.
+
 Tài liệu này ghi nhận trung thực việc sử dụng các công cụ Trí tuệ Nhân tạo (AI) trong quá trình thực hiện đồ án môn **Lập trình tính toán song song**.
 
 > **Quy ước ghi nhận khi làm việc song song (tránh xung đột Git):**  

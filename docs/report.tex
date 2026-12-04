@@ -1,0 +1,50 @@
+% Draft report source. Compile with XeLaTeX; no experimental results are claimed.
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,hyperref}
+\title{Phân khúc hành vi khách hàng với K-means song song trên CUDA}
+\author{Nhóm: bổ sung họ tên và MSSV}
+\date{Bản thảo ngày 04/12/2026}
+\begin{document}
+\maketitle
+\textbf{Trạng thái:} Bản thảo phương pháp. Chưa có số liệu GPU thực tế,
+chưa phải báo cáo hoàn chỉnh để nộp.
+\section{Mục tiêu}
+Triển khai tích vô hướng hai vector (A1) và K-means (A2) trên CPU và GPU.
+Đánh giá tốc độ cùng chất lượng hội tụ trên dữ liệu hành vi khách hàng tổng hợp.
+\section{Thiết kế PCAM}
+Tóm tắt và chèn sơ đồ từ docs/pcam\_design.md sau khi các tác giả rà soát.
+A1 phân chia tích từng cặp phần tử, rồi reduction tổng. A2 phân chia bước gán
+cụm theo điểm; cộng dồn tọa độ và số lượng điểm cần xử lý tranh chấp cập nhật.
+So sánh global atomicAdd với tích lũy cục bộ và reduction theo triển khai thực tế.
+\section{Dữ liệu và phương pháp}
+Dữ liệu là hỗn hợp lognormal tổng hợp, chuẩn hóa z-score từng chiều; seed 42.
+Khảo sát $N\in\{10^4,10^5,10^6\}$, $D\in\{3,8,16\}$,
+$K\in\{4,8,16\}$, Random/K-means++, block size 128/256/512.
+Định dạng nhị phân gồm N,D int32 và ma trận float32 row-major little-endian.
+Mỗi cấu hình chạy một lần khởi động riêng và ít nhất 5 lần đo. Báo cáo median,
+min--max và IQR. Cùng dữ liệu, seed và tiêu chuẩn dừng giữa các backend.
+\section{Môi trường thực nghiệm}
+Chưa đo. Điền CPU, GPU, RAM, hệ điều hành, compiler, cờ build và thư viện từ
+environment.json của lần chạy thật. Không dùng thông số Colab mẫu làm bằng chứng.
+\section{Chỉ số đánh giá}
+$S=T_{CPU}/T_{GPU}$ dùng median của cùng phạm vi đo. Tách compute và tổng các pha.
+$E=S/p$ chỉ báo cáo khi định nghĩa rõ p; không coi số thread/block là số core.
+SSE và số vòng lặp đánh giá hội tụ; bộ kiểm thử đúng đắn thuộc thành viên 1.
+\section{Kết quả và thảo luận --- chờ thực nghiệm}
+Chèn bảng summary.csv và biểu đồ tạo từ CSV thật. Phân tích ảnh hưởng N,D,K,
+khởi tạo, block size, tranh chấp cập nhật và chi phí truyền CPU--GPU.
+Chưa có cơ sở kết luận backend nào nhanh hơn hoặc đạt chất lượng tốt hơn.
+\section{Hạn chế và tái lập}
+Dữ liệu tổng hợp không đại diện cho khách hàng thật. Tài nguyên Colab có thể thay
+đổi. Lưu commit, hash dữ liệu/executable, lệnh chạy, môi trường và log gốc.
+Xem docs/benchmark.md và notebook để tái lập. Đối chiếu giao diện A2 trước khi chạy.
+\section{Đóng góp và sử dụng AI}
+Đối chiếu CONTRIBUTIONS.md và docs/ai\_logs/tv3.md. Mã công cụ có hỗ trợ AI;
+thành viên phải rà soát, hiểu và kiểm chứng. Không sử dụng số liệu thực nghiệm giả.
+\section{Tài liệu tham khảo}
+Bổ sung nguồn thuật toán và tài liệu thư viện đã thực sự đọc, kiểm chứng;
+không tạo trích dẫn khi chưa kiểm tra nguồn.
+\end{document}

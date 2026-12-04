@@ -1,5 +1,10 @@
 # Đồ án Lập trình Tính toán Song song
 
+> **Công cụ thành viên 3:** xem [quy trình benchmark](docs/benchmark.md) và
+> [notebook Colab](notebooks/benchmark_colab.ipynb). Có script sinh dữ liệu,
+> runner, thống kê/biểu đồ và kiểm thử Python. Chưa có kết quả GPU thực tế;
+> giao diện CLI K-means cần xác nhận khi tích hợp mã thành viên 1/2.
+
 Dự án cài đặt, phân tích thiết kế theo mô hình **PCAM** và đánh giá hiệu năng song song trên **CPU (C++17)** và **GPU (NVIDIA CUDA)** cho 2 bài toán gắn với bài toán ứng dụng **Phân khúc hành vi khách hàng Thương mại điện tử (Customer Segmentation)**:
 1. **Bài A1 (Chung):** Tính tích vô hướng của 2 vector đặc trưng kích thước lớn (CPU tuần tự vs CUDA Shared Memory Reduction).
 2. **Bài A2 (Riêng - Chủ đề 6):** Thuật toán phân cụm K-means song song cho dữ liệu hành vi khách hàng ($10^4, 10^5, 10^6$ khách hàng):
