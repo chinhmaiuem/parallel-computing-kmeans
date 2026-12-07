@@ -30,6 +30,19 @@
 - **Kiểm chứng:** Cả hai bộ khởi tạo chạy đạt trên GCC 14.2.0 với `-O2` và với `-D_GLIBCXX_DEBUG`. K-means++ được kiểm tra trên 64 seed, dữ liệu trùng, tọa độ lớn và dữ liệu sai kích thước.
 - **Commit/issue liên quan:** `Thêm khởi tạo tâm K-means++ với trọng số tích lũy bằng double`.
 
+### 3. Gán cụm và cập nhật tâm với CUDA atomicAdd
+
+- **Thời gian:** 2026-12-07
+- **Người sử dụng:** Đinh Công Khang
+- **Công cụ/mô hình:** Xem mục 1.
+- **Mục đích:** Cài đặt và kiểm chứng backend `cuda_atomic` cho A2.
+- **Prompt hoặc tóm tắt prompt:** Triển khai riêng bước 3 theo giao ước CPU/CUDA và dừng để duyệt trước khi làm Shared Memory.
+- **Kết quả:** AI hỗ trợ viết hai kernel, chương trình kiểm thử riêng và hướng dẫn chạy trên Colab.
+- **Phần đã sử dụng:** `atomicAdd` cho tổng tọa độ, bộ đếm và độ dịch chuyển. Gán lại nhãn theo tâm cuối rồi tính SSE bằng hàm chung.
+- **Chỉnh sửa của nhóm:** Dùng quy tắc nhóm đã chốt về khởi tạo, hòa khoảng cách, cụm rỗng và điều kiện dừng.
+- **Kiểm chứng:** Bộ kiểm thử khởi tạo chạy đạt với GCC 14.2.0. Bản atomic biên dịch bằng `nvcc` 13.0.88 và chạy đạt trên Tesla T4 của Colab. Compute Sanitizer `memcheck` báo 0 lỗi và 0 byte rò rỉ. Ca `max_iters=1` đối chiếu nhãn và SSE với đáp án tính tay.
+- **Commit/issue liên quan:** `Cài đặt K-means CUDA với atomicAdd trên bộ nhớ toàn cục`.
+
 <!--
 ### 1 (Copy mẫu này cho mỗi lần sử dụng AI)
 - **Thời gian:** YYYY-MM-DD
