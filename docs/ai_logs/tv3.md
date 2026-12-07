@@ -9,7 +9,7 @@
 - **Người sử dụng:** Thành viên 3, GitHub `huyng5555`; tự bổ sung họ tên/MSSV.
 - **Công cụ/mô hình:** OpenAI Codex, GPT-6, kết nối GitHub và Python cục bộ.
 - **Mục đích:** Hỗ trợ triển khai công cụ sinh dữ liệu, thực nghiệm, thống kê và tài liệu.
-- **Prompt hoặc tóm tắt prompt:** "bây giờ bạn thực hiên các phần việc của tôi rồi điền vào luôn"; yêu cầu giữ họ tên/MSSV để tự điền sau.
+
 - **Kết quả:** Script Python, kiểm thử công cụ, notebook Colab, hướng dẫn, bản thảo báo cáo LaTeX và dàn ý slide; chưa có số liệu CUDA thực tế.
 - **Phần đã sử dụng:** Mã và tài liệu do Codex tạo trên nhánh feat/data-benchmark theo giao ước binary/CSV trong repo.
 - **Chỉnh sửa của nhóm:** Chưa xác nhận rà soát thủ công; cần kiểm tra CLI A2 với thành viên 2 và hiểu từng phần mã trước khi bảo vệ.
