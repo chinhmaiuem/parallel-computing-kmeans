@@ -69,6 +69,19 @@
 - **Kiểm chứng:** Build và kiểm thử trên Tesla T4. Bộ chung đạt 6/6, bộ CLI đạt 4/4 và ca CPU chạy đạt khi ẩn GPU. Runner của Huy nhận 30 dòng cho sáu cấu hình và ghi `status=complete`.
 - **Commit/issue liên quan:** `Tích hợp CLI, đo thời gian từng pha và xuất CSV`.
 
+### 6. Kiểm thử cuối và bàn giao CUDA
+
+- **Thời gian:** 2026-12-07
+- **Người sử dụng:** Đinh Công Khang
+- **Công cụ/mô hình:** Xem mục 1.
+- **Mục đích:** Kiểm thử lại A2 trên GPU và bàn giao cho nhóm tích hợp.
+- **Prompt hoặc tóm tắt prompt:** Bước 5 đã duyệt, chạy kiểm thử cuối và bàn giao.
+- **Kết quả:** AI hỗ trợ chạy các bộ kiểm thử trên Colab, đối chiếu đầu ra của runner và soạn hướng dẫn tái lập.
+- **Phần đã sử dụng:** Kết quả kiểm thử thật, CSV mẫu trích từ runner và mô tả PCAM cập nhật theo mã CUDA đã chạy.
+- **Chỉnh sửa của nhóm:** Dùng runner của Huy và quy trình review về `dev`. Ghi rõ khác biệt nhãn khi bản CPU đạt `max_iters` để Chính xem xét.
+- **Kiểm chứng:** Tesla T4 chạy đạt bộ chung 6/6, bộ CLI 4/4 và bộ kiểm thử khởi tạo. Hai backend đạt `memcheck`. Bản Shared Memory đạt `racecheck` và `synccheck`. Runner thu đúng 150 dòng cho 30 cấu hình.
+- **Commit/issue liên quan:** `Ghi kết quả kiểm thử cuối và bàn giao K-means CUDA`.
+
 <!--
 ### 1 (Copy mẫu này cho mỗi lần sử dụng AI)
 - **Thời gian:** YYYY-MM-DD
