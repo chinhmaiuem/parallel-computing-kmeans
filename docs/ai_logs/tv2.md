@@ -43,6 +43,19 @@
 - **Kiểm chứng:** Bộ kiểm thử khởi tạo chạy đạt với GCC 14.2.0. Bản atomic biên dịch bằng `nvcc` 13.0.88 và chạy đạt trên Tesla T4 của Colab. Compute Sanitizer `memcheck` báo 0 lỗi và 0 byte rò rỉ. Ca `max_iters=1` đối chiếu nhãn và SSE với đáp án tính tay.
 - **Commit/issue liên quan:** `Cài đặt K-means CUDA với atomicAdd trên bộ nhớ toàn cục`.
 
+### 4. Cộng dồn theo block bằng Shared Memory
+
+- **Thời gian:** 2026-12-07
+- **Người sử dụng:** Đinh Công Khang
+- **Công cụ/mô hình:** Xem mục 1.
+- **Mục đích:** Hoàn thiện backend `cuda_shmem` và đối chiếu với `cuda_atomic`.
+- **Prompt hoặc tóm tắt prompt:** Triển khai cộng dồn theo block, kiểm tra đồng bộ và giới hạn bộ nhớ, rồi dừng để duyệt trước bước CLI.
+- **Kết quả:** AI hỗ trợ viết kernel cộng dồn, đưa quy trình Lloyd về phần dùng chung và bổ sung bộ kiểm thử GPU.
+- **Phần đã sử dụng:** Hai mảng cục bộ cho tổng và bộ đếm, hai điểm đồng bộ trong block và `atomicAdd` khi gộp liên block.
+- **Chỉnh sửa của nhóm:** Dùng giao ước đã chốt về khởi tạo, điều kiện dừng và SSE. Cấu hình vượt bộ nhớ được báo lỗi trước khi launch.
+- **Kiểm chứng:** Trên Tesla T4, hai bộ kiểm thử CUDA chạy đạt. `memcheck`, `racecheck` và `synccheck` đều báo 0 lỗi. Kiểm thử Shared Memory xác nhận cấu hình sát giới hạn chạy được và cấu hình vượt giới hạn bị từ chối.
+- **Commit/issue liên quan:** `Cài đặt cộng dồn theo block bằng Shared Memory`.
+
 <!--
 ### 1 (Copy mẫu này cho mỗi lần sử dụng AI)
 - **Thời gian:** YYYY-MM-DD

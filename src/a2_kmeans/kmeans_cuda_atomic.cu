@@ -1,11 +1,9 @@
-#include "kmeans.hpp"
+#include "kmeans_cuda_common.cuh"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
-
-#include <math_constants.h>
 
 namespace {
 
@@ -47,21 +45,7 @@ __global__ void assign_points(const float* points, const float* centroids,
     for (std::size_t index = first_point; index < static_cast<std::size_t>(point_count);
          index += stride) {
         const float* point = points + index * dimensions;
-        double best_distance_sq = CUDART_INF;
-        int best_cluster = 0;
-        for (int cluster = 0; cluster < clusters; ++cluster) {
-            const float* center = centroids + static_cast<std::size_t>(cluster) * dimensions;
-            double distance_sq = 0.0;
-            for (int dim = 0; dim < dimensions; ++dim) {
-                const double diff = static_cast<double>(point[dim]) - center[dim];
-                distance_sq += diff * diff;
-            }
-            // Duyệt theo chỉ số tăng dần và chỉ thay nhãn khi tìm được khoảng cách nhỏ hơn.
-            if (distance_sq < best_distance_sq) {
-                best_distance_sq = distance_sq;
-                best_cluster = cluster;
-            }
-        }
+        const int best_cluster = kmeans_cuda::nearest_cluster(point, centroids, dimensions, clusters);
 
         if constexpr (accumulate) {
             // Nhiều luồng có thể chọn cùng cụm, nên cả bộ đếm và tổng đều cần atomicAdd.
@@ -95,11 +79,18 @@ __global__ void update_centroids(float* centroids, const double* sums, const int
     }
 }
 
+void launch_atomic_assignment(kmeans_cuda::AssignmentLaunch launch, const Dataset& ds, int K,
+                              const float* points, const float* centroids, double* sums, int* counts) {
+    assign_points<true><<<launch.blocks, launch.threads>>>(
+        points, centroids, ds.N, ds.D, K, sums, counts, nullptr);
+}
+
 }  // namespace
 
-KMeansResult run_kmeans_cuda_atomic(const Dataset& ds, const KMeansConfig& cfg) {
+KMeansResult kmeans_cuda::run_lloyd(const Dataset& ds, const KMeansConfig& cfg, bool use_shared_memory,
+                                   AssignmentLauncher launch_assignment) {
     if (cfg.max_iters < 1 || !std::isfinite(cfg.tol) || cfg.tol < 0.0f || cfg.block_size < 1) {
-        throw std::invalid_argument("CUDA atomic can max_iters >= 1, tol huu han >= 0 va block_size >= 1");
+        throw std::invalid_argument("CUDA K-means can max_iters >= 1, tol huu han >= 0 va block_size >= 1");
     }
 
     KMeansResult result;
@@ -123,7 +114,18 @@ KMeansResult run_kmeans_cuda_atomic(const Dataset& ds, const KMeansConfig& cfg) 
     }
 
     const std::size_t coordinate_count = result.centroids.size();
-    const int assignment_blocks = grid_size_for(ds.N, cfg.block_size, device.maxGridSize[0]);
+    AssignmentLaunch assignment{grid_size_for(ds.N, cfg.block_size, device.maxGridSize[0]),
+                                cfg.block_size, 0};
+    if (use_shared_memory) {
+        const std::size_t count_bytes = static_cast<std::size_t>(cfg.K) * sizeof(int);
+        const std::size_t limit = device.sharedMemPerBlock;
+        // So sánh trước khi nhân kích thước. Giới hạn dùng mức mặc định của mỗi block.
+        if (count_bytes > limit || coordinate_count > (limit - count_bytes) / sizeof(double)) {
+            throw std::invalid_argument("cuda_shmem: K * (D * sizeof(double) + sizeof(int)) "
+                                        "vuot gioi han Shared Memory mac dinh moi block");
+        }
+        assignment.shared_bytes = coordinate_count * sizeof(double) + count_bytes;
+    }
     const int update_blocks = grid_size_for(coordinate_count, cfg.block_size, device.maxGridSize[0]);
     DeviceBuffer<float> points(ds.data.size());
     DeviceBuffer<float> centroids(coordinate_count);
@@ -148,8 +150,8 @@ KMeansResult run_kmeans_cuda_atomic(const Dataset& ds, const KMeansConfig& cfg) 
         CUDA_CHECK(cudaMemset(sums.data(), 0, sums.bytes()));
         CUDA_CHECK(cudaMemset(counts.data(), 0, counts.bytes()));
         CUDA_CHECK(cudaMemset(shift.data(), 0, shift.bytes()));
-        assign_points<true><<<assignment_blocks, cfg.block_size>>>(
-            points.data(), centroids.data(), ds.N, ds.D, cfg.K, sums.data(), counts.data(), nullptr);
+        launch_assignment(assignment, ds, cfg.K, points.data(), centroids.data(),
+                          sums.data(), counts.data());
         CUDA_CHECK(cudaGetLastError());
         update_centroids<<<update_blocks, cfg.block_size>>>(
             centroids.data(), sums.data(), counts.data(), ds.D, coordinate_count, shift.data());
@@ -171,7 +173,7 @@ KMeansResult run_kmeans_cuda_atomic(const Dataset& ds, const KMeansConfig& cfg) 
 
     // Gán nhãn theo tâm cuối, kể cả khi đã dừng vì hết số vòng lặp.
     timer.start();
-    assign_points<false><<<assignment_blocks, cfg.block_size>>>(
+    assign_points<false><<<assignment.blocks, assignment.threads>>>(
         points.data(), centroids.data(), ds.N, ds.D, cfg.K, nullptr, nullptr, labels.data());
     CUDA_CHECK(cudaGetLastError());
     timer.stop();
@@ -188,4 +190,8 @@ KMeansResult run_kmeans_cuda_atomic(const Dataset& ds, const KMeansConfig& cfg) 
     // SSE dùng chung phép tính trên host, bên ngoài thời gian chạy kernel.
     result.sse = compute_sse_cpu(ds.data, result.centroids, result.labels, ds.N, ds.D, cfg.K);
     return result;
+}
+
+KMeansResult run_kmeans_cuda_atomic(const Dataset& ds, const KMeansConfig& cfg) {
+    return kmeans_cuda::run_lloyd(ds, cfg, false, launch_atomic_assignment);
 }
