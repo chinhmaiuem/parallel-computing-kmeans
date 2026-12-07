@@ -56,6 +56,19 @@
 - **Kiểm chứng:** Trên Tesla T4, hai bộ kiểm thử CUDA chạy đạt. `memcheck`, `racecheck` và `synccheck` đều báo 0 lỗi. Kiểm thử Shared Memory xác nhận cấu hình sát giới hạn chạy được và cấu hình vượt giới hạn bị từ chối.
 - **Commit/issue liên quan:** `Cài đặt cộng dồn theo block bằng Shared Memory`.
 
+### 5. Tích hợp CLI, thời gian và CSV
+
+- **Thời gian:** 2026-12-07
+- **Người sử dụng:** Đinh Công Khang
+- **Công cụ/mô hình:** Xem mục 1.
+- **Mục đích:** Nối ba backend A2 với CLI và kiểm tra tương thích với runner của Huy.
+- **Prompt hoặc tóm tắt prompt:** Triển khai riêng bước 5 theo giao ước về CLI, đo thời gian và xuất CSV.
+- **Kết quả:** AI hỗ trợ viết CLI, bộ kiểm thử giao ước và hướng dẫn chạy lại.
+- **Phần đã sử dụng:** Kiểm tra tham số, đo I/O, warm-up CUDA ngoài vùng đo, hàm xuất CSV có sẵn và gọi các backend qua một điểm vào.
+- **Chỉnh sửa của nhóm:** Giữ các cờ và định dạng đã chốt. Dùng nguyên giá trị `--block-size` trong CSV CPU để runner đối chiếu.
+- **Kiểm chứng:** Build và kiểm thử trên Tesla T4. Bộ chung đạt 6/6, bộ CLI đạt 4/4 và ca CPU chạy đạt khi ẩn GPU. Runner của Huy nhận 30 dòng cho sáu cấu hình và ghi `status=complete`.
+- **Commit/issue liên quan:** `Tích hợp CLI, đo thời gian từng pha và xuất CSV`.
+
 <!--
 ### 1 (Copy mẫu này cho mỗi lần sử dụng AI)
 - **Thời gian:** YYYY-MM-DD
