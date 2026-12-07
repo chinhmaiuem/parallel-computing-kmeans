@@ -33,6 +33,18 @@ A1_REQUIRED_COLS = (
     "result",
     "abs_error",
 )
+A2_REQUIRED_COLS = (
+    "algo",
+    "init",
+    "N",
+    "D",
+    "K",
+    "block_size",
+    *TIME_PHASES,
+    "total_ms",
+    "iters",
+    "sse",
+)
 
 
 def write_dataset_bin(path: Path, data: np.ndarray) -> None:
@@ -190,6 +202,137 @@ class TestA1DotProductCorrectness(unittest.TestCase):
             "--block-size", "100",  # Khong phai luy thua cua 2
         ])
         self.assertNotEqual(bad_proc.returncode, 0)
+
+
+def make_separated_blobs(n: int, d: int, k: int, seed: int = 42) -> np.ndarray:
+    """Tao tap du lieu K cum tach biet ro de doi chieu chat luong hoi tu SSE."""
+    rng = np.random.default_rng(seed)
+    # Dat tam cum cach xa nhau (khoang cach >= 15) de K-means++ va sklearn hoi tu ve cung cuc tieu
+    centers = np.zeros((k, d), dtype=np.float64)
+    for c in range(k):
+        centers[c, c % d] = 20.0 * (c // d + 1)
+        centers[c, (c + 1) % d] = -15.0 * (c % 2)
+    labels = np.arange(n) % k
+    rng.shuffle(labels)
+    points = centers[labels] + rng.normal(0.0, 0.25, size=(n, d))
+    return points.astype("<f4")
+
+
+@unittest.skipUnless(A2_BIN.is_file(), f"Chua bien dich {A2_BIN} (chay 'make a2' tren GPU)")
+class TestA2KMeansCorrectness(unittest.TestCase):
+    """Kiem chung Bai A2: CPU vs CUDA atomicAdd vs CUDA Shared Memory vs scikit-learn."""
+
+    def _run_a2(
+        self,
+        bin_path: Path,
+        algo: str,
+        k: int,
+        init: str = "kmeans++",
+        block_size: int = 256,
+        seed: int = 42,
+        max_iters: int = 100,
+        tol: float = 1e-4,
+    ) -> dict[str, str]:
+        proc = run_executable([
+            str(A2_BIN),
+            "--input", str(bin_path),
+            "--algo", algo,
+            "--k", str(k),
+            "--init", init,
+            "--block-size", str(block_size),
+            "--seed", str(seed),
+            "--max-iters", str(max_iters),
+            "--tol", str(tol),
+            "--header",
+        ])
+        self.assertEqual(
+            proc.returncode, 0, msg=f"Loi khi chay {algo}/{init}: {proc.stderr}"
+        )
+        rows = parse_csv_rows(proc.stdout, A2_REQUIRED_COLS)
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["algo"], algo)
+        self.assertEqual(row["init"], init)
+        self.assertEqual(int(row["K"]), k)
+        sse = float(row["sse"])
+        iters = int(row["iters"])
+        self.assertTrue(math.isfinite(sse) and sse >= 0.0)
+        self.assertGreaterEqual(iters, 1)
+        self.assertLessEqual(iters, max_iters)
+        return row
+
+    def test_cpu_and_cuda_variants_match_sklearn_sse(self):
+        from sklearn.cluster import KMeans
+
+        n, d, k = 1007, 4, 4  # N khong chia het cho block_size
+        data = make_separated_blobs(n, d, k, seed=42)
+
+        sk = KMeans(n_clusters=k, init="k-means++", n_init=10, random_state=42, tol=1e-4)
+        sk.fit(data.astype(np.float64))
+        sklearn_sse = float(sk.inertia_)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_path = Path(tmp) / "blobs_1007.bin"
+            write_dataset_bin(bin_path, data)
+
+            for init_method in ("random", "kmeans++"):
+                cpu_row = self._run_a2(bin_path, "cpu", k, init=init_method, seed=42)
+                cpu_sse = float(cpu_row["sse"])
+
+                # Doi chieu chat luong hoi tu K-means++ voi scikit-learn
+                if init_method == "kmeans++":
+                    rel_to_sklearn = abs(cpu_sse - sklearn_sse) / max(sklearn_sse, 1e-9)
+                    self.assertLessEqual(
+                        rel_to_sklearn,
+                        1e-3,
+                        msg=f"CPU SSE ({cpu_sse}) lech sklearn ({sklearn_sse})",
+                    )
+
+                # Ca 2 bien the CUDA phai khop sat CPU (cung seed -> khong race condition)
+                for backend in ("cuda_atomic", "cuda_shmem"):
+                    for block_size in (128, 256):
+                        gpu_row = self._run_a2(
+                            bin_path,
+                            backend,
+                            k,
+                            init=init_method,
+                            block_size=block_size,
+                            seed=42,
+                        )
+                        gpu_sse = float(gpu_row["sse"])
+                        rel_diff = abs(gpu_sse - cpu_sse) / max(cpu_sse, 1e-9)
+                        self.assertLessEqual(
+                            rel_diff,
+                            1e-3,
+                            msg=(
+                                f"{backend} (B={block_size}, {init_method}) SSE={gpu_sse} "
+                                f"lech CPU SSE={cpu_sse} (nghi ngo race condition)"
+                            ),
+                        )
+
+    def test_edge_cases_k1_and_empty_clusters_no_nan(self):
+        # Ca bien 1: K = 1 -> SSE phai khop chinh xac tong binh phuong khoang cach toi trung binh
+        rng = np.random.default_rng(7)
+        data_k1 = rng.normal(2.0, 1.5, size=(120, 3)).astype("<f4")
+        mean_pt = data_k1.astype(np.float64).mean(axis=0)
+        exact_sse_k1 = float(np.sum((data_k1.astype(np.float64) - mean_pt) ** 2))
+
+        # Ca bien 2: Tat ca diem trung nhau (K=4 -> 3 cum rong, tuyet doi khong chia cho 0 / NaN)
+        data_dup = np.full((64, 4), 3.5, dtype="<f4")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p_k1 = Path(tmp) / "k1.bin"
+            p_dup = Path(tmp) / "dup.bin"
+            write_dataset_bin(p_k1, data_k1)
+            write_dataset_bin(p_dup, data_dup)
+
+            for backend in ("cpu", "cuda_atomic", "cuda_shmem"):
+                row_k1 = self._run_a2(p_k1, backend, k=1, init="random", seed=42)
+                rel_err = abs(float(row_k1["sse"]) - exact_sse_k1) / max(exact_sse_k1, 1e-9)
+                self.assertLessEqual(rel_err, 1e-4)
+
+                row_dup = self._run_a2(p_dup, backend, k=4, init="kmeans++", seed=42)
+                self.assertLessEqual(float(row_dup["sse"]), 1e-6)
 
 
 if __name__ == "__main__":
