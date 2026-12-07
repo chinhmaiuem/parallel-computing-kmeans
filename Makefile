@@ -30,6 +30,8 @@ A2_SRCS := src/a2_kmeans/kmeans_cpu.cpp \
            src/a2_kmeans/kmeans_cuda_shmem.cu \
            src/a2_kmeans/main_kmeans.cu
 A2_BIN  := $(BIN_DIR)/a2_kmeans
+A2_HEADERS := src/a2_kmeans/kmeans.hpp src/a2_kmeans/kmeans_cuda_common.cuh \
+              include/common.hpp include/timer.hpp
 
 .PHONY: all a1 a2 directories test clean help
 
@@ -40,12 +42,12 @@ directories:
 
 a1: directories $(A1_BIN)
 
-a2: directories $(A2_BIN)
+a2: $(A2_BIN)
 
 $(A1_BIN): $(A1_SRCS)
 	$(NVCC) $(NVCCFLAGS) $(A1_SRCS) -o $(A1_BIN)
 
-$(A2_BIN): $(A2_SRCS)
+$(A2_BIN): $(A2_SRCS) $(A2_HEADERS) | directories
 	$(NVCC) $(NVCCFLAGS) $(A2_SRCS) -o $(A2_BIN)
 
 test: all
