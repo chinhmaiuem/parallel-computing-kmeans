@@ -80,7 +80,7 @@ def configurations(a):
                     raise ValueError(f'K={k} exceeds N={n}')
                 for block in ([a.blocks[0]] if algo == 'cpu' else a.blocks):
                     expected = dict(algo=algo, N=n, D=d, K=k, init=init, block_size=block)
-                    # Proposed A2 CLI: see docs/benchmark.md; main_kmeans.cu is not yet available.
+                    # Keep these flags in sync with src/a2_kmeans/main_kmeans.cu.
                     cmd = [exe, '--input', str(path.resolve()), '--algo', algo, '--k', str(k),
                            '--init', init, '--block-size', str(block), '--seed', str(a.seed),
                            '--max-iters', str(a.max_iters), '--tol', str(a.tol), '--header']

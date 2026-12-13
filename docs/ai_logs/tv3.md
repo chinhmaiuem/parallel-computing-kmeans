@@ -16,6 +16,18 @@
 - **Kiểm chứng:** Kiểm thử binary little-endian, seed tái lập, CSV lỗi/NaN, thống kê và baseline bằng fixture riêng; chạy sinh 3 bộ dữ liệu nhỏ và lập kế hoạch lệnh. Chưa kiểm thử kernel/race condition/deadlock/sai số CUDA hoặc thực thi notebook Colab; không tuyên bố đã làm.
 - **Commit/issue liên quan:** Các commit triển khai trên feat/data-benchmark ngày 2026-12-04; xem git log và docs/validation_tv3.md.
 
+### 2 — Đồng bộ mã TV1 và TV2 vào nhánh TV3
+- **Thời gian:** 2026-12-13 (Asia/Bangkok).
+- **Người sử dụng:** Thành viên 3 (`huyng5555`).
+- **Công cụ/mô hình:** OpenAI Codex, GPT-6.
+- **Mục đích:** Tích hợp mã CPU và CUDA với bộ công cụ benchmark.
+- **Prompt hoặc tóm tắt prompt:** Kiểm tra và đồng bộ mã TV1, TV2, chỉ cập nhật nhánh TV3.
+- **Kết quả:** Nhánh TV2 chứa mã TV1 qua dev. Đã gộp vào feat/data-benchmark.
+- **Phần đã sử dụng:** Đối chiếu lịch sử Git, xử lý xung đột bảng phân công và cập nhật hướng dẫn A2.
+- **Chỉnh sửa của nhóm:** Giữ dòng TV2 từ nhánh nguồn và dòng TV3 từ nhánh đích. Thành viên tự điền họ tên và MSSV.
+- **Kiểm chứng:** 8/8 kiểm thử Python đạt. Kiểm tra lệnh build bằng make -n và đọc 15 dòng CSV mẫu của TV2. Chưa biên dịch hay chạy lại CUDA trên máy này.
+- **Commit/issue liên quan:** `0ea6b51` trên `feat/data-benchmark`.
+
 <!--
 ### 1 (Copy mẫu này cho mỗi lần sử dụng AI)
 - **Thời gian:** YYYY-MM-DD

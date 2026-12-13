@@ -1,16 +1,17 @@
 # Quy trình dữ liệu và thực nghiệm — thành viên 3
 
-## Trạng thái bàn giao (2026-12-04)
+## Trạng thái tích hợp (2026-12-13)
 
-Đã triển khai công cụ Python, notebook Colab và kiểm thử công cụ. Chưa có
-benchmark CUDA thực tế. Nhánh gốc `2031bc1` có A1 và header K-means nhưng chưa có
-`main_kmeans.cu`, các kernel K-means và CPU K-means. Không dùng dữ liệu kiểm thử
-để viết kết luận hiệu năng. Thành viên 3 cần đọc, hiểu, chạy lại và bảo vệ mã.
+Nhánh `feat/data-benchmark` đã có A1 và ba phiên bản A2 (CPU, CUDA Atomic,
+CUDA Shared Memory). [Bàn giao của TV2](kmeans_handoff.md) ghi lại lượt kiểm thử
+trên T4. CSV mẫu có 15 dòng, chưa bao phủ toàn bộ cấu hình của báo cáo.
+Khi số vòng lặp chạm `max_iters`, cần kiểm tra lại cách gán nhãn theo tâm cuối
+trước khi so sánh SSE của CPU và GPU.
 
 ## Cài đặt và kiểm tra độc lập GPU
 
 ```bash
-python -m pip install -r scripts/requirements.txt
+python -m pip install -r scripts/requirements.txt scikit-learn
 python -m unittest discover -s tests -p test_data_pipeline.py -v
 python scripts/generate_data.py --output-dir data --sizes 10000 100000 1000000 --dims 3 8 16
 ```
@@ -38,13 +39,13 @@ A1 sinh hai vector qua `--n`, cùng seed giữa CPU và GPU. GPU dùng `--verify
 ghi abs_error. Script chưa đặt ngưỡng sai số chấp nhận: kiểm tra abs_error cùng
 độ lớn kết quả và phối hợp bộ test đúng đắn của thành viên 1 trước khi báo cáo.
 
-## A2: giao diện dòng lệnh ĐỀ XUẤT, cần tích hợp với thành viên 2
+## Chạy A2 trên GPU Tesla T4
 
-Header CSV đã được quy định trong `src/a2_kmeans/kmeans.hpp`, nhưng CLI chưa có.
-Runner hiện đề xuất giao diện sau; nếu chương trình cuối dùng tên cờ khác, sửa
-`configurations()` trước khi chạy. Không khẳng định đã kiểm chứng tích hợp A2.
+Các tham số của runner khớp với [giao diện A2](kmeans_cli.md) trong
+`src/a2_kmeans/main_kmeans.cu`. Đổi `ARCH` nếu dùng GPU khác.
 
 ```bash
+make a2 ARCH=sm_75
 build/bin/a2_kmeans --input data/customers_n10000_d3.bin --algo cpu --k 8 --init random --block-size 128 --seed 42 --max-iters 100 --tol 0.0001 --header
 ```
 
@@ -57,8 +58,9 @@ tạo thực sự giống nhau trước khi kết luận so sánh chất lượn
 ```bash
 # Kiểm tra ma trận lệnh mà chưa cần executable; không tạo CSV kết quả.
 python scripts/run_benchmark.py --data-dir data --out results/raw/a2-plan.csv --plan-only
-# Chỉ chạy sau khi nhóm tích hợp đủ mã K-means:
-make all ARCH=sm_75
+# Kiểm tra cả hai bài và giao diện A2 trước khi đo.
+make test ARCH=sm_75
+python tests/test_kmeans_cli.py
 python scripts/run_benchmark.py --data-dir data --runs 5 --out results/raw/a2.csv
 python scripts/plot_results.py --input results/raw/a2.csv --out-dir results/figures/a2
 ```

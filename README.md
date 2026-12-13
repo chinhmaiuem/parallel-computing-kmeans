@@ -2,8 +2,9 @@
 
 > **Công cụ thành viên 3:** xem [quy trình benchmark](docs/benchmark.md) và
 > [notebook Colab](notebooks/benchmark_colab.ipynb). Có script sinh dữ liệu,
-> runner, thống kê/biểu đồ và kiểm thử Python. Chưa có kết quả GPU thực tế;
-> giao diện CLI K-means cần xác nhận khi tích hợp mã thành viên 1/2.
+> runner, thống kê/biểu đồ và kiểm thử Python. Nhánh `feat/data-benchmark`
+> đã tích hợp A2 CPU và cả hai bản CUDA. Xem [kiểm thử và CSV mẫu của TV2](docs/kmeans_handoff.md).
+> Nhóm vẫn cần chạy đầy đủ các cấu hình để lập báo cáo.
 
 Dự án cài đặt, phân tích thiết kế theo mô hình **PCAM** và đánh giá hiệu năng song song trên **CPU (C++17)** và **GPU (NVIDIA CUDA)** cho 2 bài toán gắn với bài toán ứng dụng **Phân khúc hành vi khách hàng Thương mại điện tử (Customer Segmentation)**:
 1. **Bài A1 (Chung):** Tính tích vô hướng của 2 vector đặc trưng kích thước lớn (CPU tuần tự vs CUDA Shared Memory Reduction).
@@ -63,7 +64,7 @@ Trong notebook Google Colab (chọn Runtime -> Change runtime type -> **T4 GPU**
 !nvcc --version
 
 # Clone repo
-!git clone https://github.com/chinhmaiuem/parallel-computing-kmeans.git
+!git clone --branch feat/data-benchmark https://github.com/chinhmaiuem/parallel-computing-kmeans.git
 %cd parallel-computing-kmeans
 ```
 
