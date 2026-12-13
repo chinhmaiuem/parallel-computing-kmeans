@@ -1,0 +1,46 @@
+{
+  "mode": "day_du",
+  "branch": "feat/data-benchmark",
+  "commit": "80d2f055c83d09765517dca79e7efbc12149f918",
+  "created_utc": "20261213T083720Z",
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "resources": null,
+  "resource_definition": "",
+  "gpu": "Tesla T4, 7.5, 580.82.07",
+  "arch": "sm_75",
+  "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2025 NVIDIA Corporation\nBuilt on Wed_Aug_20_01:58:59_PM_PDT_2025\nCuda compilation tools, release 13.0, V13.0.88\nBuild cuda_13.0.r13.0/compiler.36424714_0",
+  "seed": 42,
+  "runs": 5,
+  "warmups": 1,
+  "sizes": [
+    10000,
+    100000,
+    1000000
+  ],
+  "dims": [
+    3,
+    8,
+    16
+  ],
+  "clusters": [
+    4,
+    8,
+    16
+  ],
+  "blocks": [
+    128,
+    256,
+    512
+  ],
+  "inits": [
+    "random",
+    "kmeans++"
+  ],
+  "max_iters": 300,
+  "tol": 0.0001,
+  "generator_clusters": 8,
+  "expected_rows": {
+    "a1": 60,
+    "a2": 1890
+  }
+}

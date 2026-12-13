@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+results/tv3/** text eol=lf
+results/tv3/**/*.png binary

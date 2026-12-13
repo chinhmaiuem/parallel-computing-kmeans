@@ -1,0 +1,21 @@
+{
+  "mode": "day_du",
+  "commit": "80d2f055c83d09765517dca79e7efbc12149f918",
+  "sample_only": false,
+  "rows": {
+    "a1": 60,
+    "a2": 1890
+  },
+  "configurations": {
+    "a1": 12,
+    "a2": 378
+  },
+  "review_groups": 2,
+  "efficiency_requested": false,
+  "files_sha256": {
+    "a1.csv": "8428efb42c6ef359084cfde0ab14e7dc68e0a74651d9602cdccb48a2199eeaee",
+    "a2.csv": "f1125c2a5ba00dd2d0f577ece150e1277a7def76a71a20eacbd0ad523ec31554",
+    "a2_quality.csv": "25fe43ce9b5cdfe518e1f960050c6098edbf0bfe83a7a2fbac615e75029e4e36",
+    "a2_review.csv": "1a00a599e25305745fb79a85a0727e2ec459f0d71d297a47efec9fd371531e9d"
+  }
+}
