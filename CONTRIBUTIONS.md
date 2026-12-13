@@ -16,7 +16,13 @@
 
 > **Ghi chú:** Các thành viên cập nhật đầy đủ Họ tên, MSSV, tài khoản GitHub và ghi nhận lịch sử commit có ý nghĩa trên nhánh riêng trước khi tạo Pull Request vào `dev`.
 
-## Tiến độ thành viên 3 — 2026-12-04
+## Tiến độ thành viên 3 — 2026-12-13
+
+- Hoàn thành hai phiên đo trên Tesla T4 với giới hạn 100 và 300 vòng. Dùng [kết quả 300 vòng](results/tv3/) làm bản chính.
+- Phân tích tốc độ, SSE, hội tụ và tốc độ chuẩn hóa theo 40 SM. Đã có [báo cáo thực nghiệm TV3](output/pdf/report.pdf), mã LaTeX và [dàn ý thuyết trình](docs/slides_outline.md).
+- Nhóm còn cần tổng hợp báo cáo chung và slide. Thành viên 3 tự bổ sung họ tên và MSSV.
+
+## Lịch sử tiến độ thành viên 3 — 2026-12-04
 
 - Tài khoản: `huyng5555`; họ tên và MSSV do thành viên tự bổ sung.
 - Công cụ được triển khai với hỗ trợ Codex: sinh dữ liệu `.bin` và manifest,

@@ -4,7 +4,10 @@
 > [notebook Colab](notebooks/benchmark_colab.ipynb). Có script sinh dữ liệu,
 > runner, thống kê/biểu đồ và kiểm thử Python. Nhánh `feat/data-benchmark`
 > đã tích hợp A2 CPU và cả hai bản CUDA. Xem [kiểm thử và CSV mẫu của TV2](docs/kmeans_handoff.md).
-> Nhóm vẫn cần chạy đầy đủ các cấu hình để lập báo cáo.
+> [Báo cáo thực nghiệm TV3](output/pdf/report.pdf) · [Bảng và biểu đồ](results/tv3/analysis).
+> Bản chính dùng 300 vòng tối đa, seed 42 và ngưỡng 0,0001. Cả 54 nhóm A2 hội tụ.
+> Chỉ số `efficiency` chuẩn hóa speedup tính toán theo 40 SM trên Tesla T4.
+> Tái tạo kết quả từ CSV bằng `python scripts/report_tv3.py` sau khi cài thư viện Python.
 
 Dự án cài đặt, phân tích thiết kế theo mô hình **PCAM** và đánh giá hiệu năng song song trên **CPU (C++17)** và **GPU (NVIDIA CUDA)** cho 2 bài toán gắn với bài toán ứng dụng **Phân khúc hành vi khách hàng Thương mại điện tử (Customer Segmentation)**:
 1. **Bài A1 (Chung):** Tính tích vô hướng của 2 vector đặc trưng kích thước lớn (CPU tuần tự vs CUDA Shared Memory Reduction).
@@ -39,17 +42,17 @@ Dự án cài đặt, phân tích thiết kế theo mô hình **PCAM** và đán
 
 ---
 
-## 2. Môi trường Thực nghiệm (Chỉnh sửa theo máy/Colab thực tế)
+## 2. Môi trường đo trên Colab ngày 13/12/2026
 
 | Thành phần | Thông số cấu hình |
 | :--- | :--- |
 | **Nền tảng chạy** | Google Colab (kết nối Google Drive lưu dữ liệu lớn) |
 | **GPU** | NVIDIA Tesla T4 (16 GB GDDR6, Compute Capability `7.5` / `sm_75`) |
-| **CPU** | Intel Xeon @ 2.20 GHz (2 vCPU) *(cập nhật theo lệnh `lscpu` trên Colab)* |
-| **RAM** | ~12.7 GB *(cập nhật theo lệnh `free -h`)* |
-| **Hệ điều hành** | Ubuntu 22.04 LTS (Colab VM) |
-| **Compiler & Cờ tối ưu** | `nvcc` (CUDA 12.x), `g++` (C++17), `-O3 -arch=sm_75` |
-| **Thư viện Python** | Python 3.10+, `numpy`, `scikit-learn`, `pandas`, `matplotlib`, `seaborn` |
+| **CPU** | Intel Xeon @ 2.00 GHz (1 lõi, 2 CPU logic theo máy ảo) |
+| **RAM** | 12 GiB theo `free -h` |
+| **Hệ điều hành** | Linux 6.6.159+ (Colab VM) |
+| **Compiler & Cờ tối ưu** | nvcc 13.0.88, g++ 13.3.0, `-std=c++17 -O3 -arch=sm_75 --use_fast_math` |
+| **Thư viện Python** | Python 3.13.18, NumPy 2.4.6, scikit-learn 1.6.1, pandas 2.2.3, Matplotlib 3.10.0 |
 
 ---
 
@@ -70,7 +73,7 @@ Trong notebook Google Colab (chọn Runtime -> Change runtime type -> **T4 GPU**
 
 ### Bước 2: Cài đặt thư viện Python cần thiết
 ```bash
-!pip install -q numpy scikit-learn pandas matplotlib seaborn
+!pip install -q -r scripts/requirements.txt scikit-learn
 ```
 
 ### Bước 3: Biên dịch mã nguồn C++ / CUDA
@@ -80,7 +83,8 @@ Trong notebook Google Colab (chọn Runtime -> Change runtime type -> **T4 GPU**
 
 ### Bước 4: Sinh dữ liệu tổng hợp (3 quy mô: $10^4, 10^5, 10^6$ điểm)
 ```bash
-# Lưu dữ liệu nhị phân (.bin) vào Google Drive để tái sử dụng
+from google.colab import drive
+drive.mount("/content/drive")
 !python3 scripts/generate_data.py --output-dir /content/drive/MyDrive/parallel_project/data
 ```
 
@@ -91,8 +95,11 @@ Trong notebook Google Colab (chọn Runtime -> Change runtime type -> **T4 GPU**
 
 ### Bước 6: Chạy Benchmark tự động ($\ge 5$ lần/cấu hình) và Vẽ biểu đồ
 ```bash
-!python3 scripts/run_benchmark.py --data-dir /content/drive/MyDrive/parallel_project/data --runs 5 --out results/raw/benchmark.csv
-!python3 scripts/plot_results.py --input results/raw/benchmark.csv --out-dir results/figures
+!python3 scripts/run_benchmark.py --task a1 --runs 5 --out results/raw/a1.csv
+!python3 scripts/run_benchmark.py --task a2 --data-dir /content/drive/MyDrive/parallel_project/data --max-iters 300 --runs 5 --out results/raw/a2.csv
+# Chỉ dùng 40 SM khi thiết bị đo là Tesla T4.
+for task in ["a1", "a2"]:
+    !python3 scripts/plot_results.py --input results/raw/{task}.csv --out-dir results/figures/{task} --resources 40 --resource-definition "Tesla T4 SM count, CPU/GPU compute speedup per SM"
 ```
 
 ---
