@@ -82,7 +82,10 @@ class PipelineTests(unittest.TestCase):
         s = plot.summarize(f)
         self.assertTrue(s[s.algo=='cuda'].speedup_compute_ms.isna().all())
 
-    def test_runner_warmup_and_failure_provenance(self):
+    # Keep the real subprocess module available to platform.platform() (uname -p on Linux).
+    @patch.object(bench, 'probe', return_value={'fixture': True})
+    @patch.object(bench, 'subprocess', spec=subprocess)
+    def test_runner_warmup_and_failure_provenance(self, runner_process, _probe):
         # Fake process outputs ONLY test orchestration; never saved as benchmark evidence.
         header = 'algo,N,block_size,io_ms,init_ms,h2d_ms,compute_ms,d2h_ms,total_ms,result,abs_error\n'
         def process(cmd, **kwargs):
@@ -92,16 +95,18 @@ class PipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)/'fixture.csv'
             args = ['runner', '--task','a1','--sizes','10','--blocks','128','--executable',__file__,'--out',str(out)]
-            with patch('sys.argv', args), patch.object(bench, 'probe', return_value={'fixture':True}), patch.object(bench.subprocess, 'run', side_effect=process) as run:
+            runner_process.run.side_effect = process
+            with patch('sys.argv', args):
                 bench.main()
-                calls = [c for c in run.call_args_list if '--algo' in c.args[0]]
-                self.assertEqual(len(calls), 12)  # 2 configurations * (1 warmup + 5 measured)
+            self.assertEqual(runner_process.run.call_count, 12)  # 2 configs * (1 warmup + 5 measured)
             self.assertEqual(len(pd.read_csv(out)), 10)
             env = out.with_suffix('.logs')/'environment.json'
             self.assertEqual(json.loads(env.read_text())['status'], 'complete')
             bad = Path(tmp)/'failure.csv'
             args[-1] = str(bad)
-            with patch('sys.argv',args), patch.object(bench,'probe',return_value={}), patch.object(bench.subprocess,'run',return_value=subprocess.CompletedProcess([],2,'','intentional fixture failure')):
+            runner_process.run.side_effect = None
+            runner_process.run.return_value = subprocess.CompletedProcess([], 2, '', 'intentional fixture failure')
+            with patch('sys.argv', args):
                 with self.assertRaises(RuntimeError):
                     bench.main()
             meta = json.loads((bad.with_suffix('.logs')/'environment.json').read_text())
