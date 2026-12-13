@@ -100,7 +100,7 @@ def main():
     p.add_argument('--runs', type=int, default=5)
     p.add_argument('--warmups', type=int, default=1)
     p.add_argument('--timeout', type=float, default=600)
-    p.add_argument('--max-iters', type=int, default=100)
+    p.add_argument('--max-iters', type=int, default=300, help='A2 iteration cap (default: 300)')
     p.add_argument('--tol', type=float, default=1e-4)
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--plan-only', action='store_true', help='Write commands only; no result CSV')

@@ -55,6 +55,18 @@ def summarize(df):
     return out
 
 
+def add_efficiency(summary, resources, definition):
+    """Normalize GPU compute speedup. CPU is the reference, not a GPU measurement."""
+    if not np.isfinite(resources) or resources <= 0 or not (definition or '').strip():
+        raise ValueError('Require positive finite resources and a definition')
+    result = summary.copy()
+    gpu = result.algo != 'cpu'
+    result['resources_p'] = np.where(gpu, resources, np.nan)
+    result['efficiency'] = result.speedup_compute_ms / result.resources_p
+    result['resource_definition'] = np.where(gpu, definition, '')
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--input', type=Path, required=True)
@@ -66,9 +78,7 @@ def main():
         p.error('--resources requires positive finite p and --resource-definition')
     df = summarize(pd.read_csv(a.input))
     if a.resources is not None:
-        df['resources_p'] = np.where(df.algo == 'cpu', 1, a.resources)
-        df['efficiency'] = df.speedup_compute_ms / df.resources_p
-        df['resource_definition'] = a.resource_definition
+        df = add_efficiency(df, a.resources, a.resource_definition)
     a.out_dir.mkdir(parents=True, exist_ok=True)
     df.to_csv(a.out_dir / 'summary.csv', index=False)
     groups = ['task', 'dataset', 'seed', 'N', 'D', 'K', 'init']
@@ -85,7 +95,8 @@ def main():
             if col.endswith('_median'):
                 ax.errorbar(range(len(group)), group[col], yerr=np.array([
                     group[col]-group[metric+'_q1'], group[metric+'_q3']-group[col]]), fmt='none', color='black', capsize=3)
-            ax.set_title(metric + (' (median, IQR)' if col.endswith('_median') else ''))
+            title = f'GPU compute speedup / {a.resources:g}' if metric == 'efficiency' else metric
+            ax.set_title(title + (' (median, IQR)' if col.endswith('_median') else ''))
             ax.tick_params(axis='x', labelrotation=35)
         fig.suptitle(str(dict(zip(groups, key))), fontsize=9)
         fig.tight_layout()

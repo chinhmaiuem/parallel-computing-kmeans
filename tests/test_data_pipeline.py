@@ -70,6 +70,16 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(gpu.speedup_compute_ms, 2.5)
         self.assertEqual(gpu.speedup_total_ms, 2)
 
+    def test_speedup_per_sm_preserves_values_above_one(self):
+        summary = pd.DataFrame({'algo': ['cpu', 'cuda_atomic', 'cuda_shmem'],
+                                'speedup_compute_ms': [1, 20, 48]})
+        result = plot.add_efficiency(summary, 40, 'Tesla T4 SM count')
+        self.assertTrue(pd.isna(result.efficiency.iloc[0]))
+        np.testing.assert_allclose(result.efficiency.iloc[1:], [0.5, 1.2])
+        for p, label in [(0, 'SM'), (float('inf'), 'SM'), (40, ' ')]:
+            with self.assertRaises(ValueError):
+                plot.add_efficiency(summary, p, label)
+
     def test_missing_runs_duplicates_and_baseline(self):
         f = self.fixture()
         for bad in [f.iloc[:-1], pd.concat([f, f.iloc[:1]]), f[f.algo=='cuda']]:
@@ -111,6 +121,21 @@ class PipelineTests(unittest.TestCase):
                     bench.main()
             meta = json.loads((bad.with_suffix('.logs')/'environment.json').read_text())
             self.assertEqual(meta['status'], 'failed')
+
+    @patch.object(bench, 'probe', return_value={'fixture': True})
+    def test_a2_iteration_cap_in_planned_commands(self, _probe):
+        with tempfile.TemporaryDirectory() as tmp:
+            gen.write_bin(Path(tmp)/'small.bin', gen.generate(32, 3, 4, 42)[0])
+            for cap, args in [(300, []), (100, ['--max-iters', '100'])]:
+                out = Path(tmp)/f'plan-{cap}.csv'
+                with patch('sys.argv', ['runner', '--data-dir', tmp, '--out', str(out),
+                                        '--plan-only', *args]):
+                    bench.main()
+                meta = json.loads((out.with_suffix('.logs')/'environment.json').read_text())
+                self.assertEqual(meta['settings']['max_iters'], cap)
+                self.assertEqual(len(meta['commands']), 42)
+                for cmd in meta['commands']:
+                    self.assertEqual(cmd[cmd.index('--max-iters')+1], str(cap))
 
     def test_a2_matrix_and_cli(self):
         import argparse
