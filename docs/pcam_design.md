@@ -67,7 +67,7 @@ flowchart TB
     C["2. Communication<br/>- Broadcast K tâm cụm (K*D float) tới mọi tác vụ<br/>- Reduction/Cộng dồn về K cụm (xử lý Race Condition)"]
     A1["3a. Agglomeration — Phương án 1 (Global atomicAdd)<br/>Mỗi thread gán cụm xong gọi atomicAdd trực tiếp<br/>lên d_new_centroids[K*D] và d_counts[K] ở Global Mem"]
     A2["3b. Agglomeration — Phương án 2 (Shared Mem + Reduction)<br/>Mỗi Block duy trì mảng cục bộ s_sums[K*D] & s_counts[K]<br/>trên Shared Memory -> cộng cục bộ -> gộp 1 lần ra Global Mem"]
-    M["4. Mapping (Tesla T4 - sm_75)<br/>- Grid 1D: ceil(N / B) blocks, B in {128, 256, 512}<br/>- Kernel chia tâm (Divide): K*D threads cập nhật tâm mới & kiểm tra hội tụ tol"]
+    M["4. Mapping (Tesla T4 - sm_75)<br/>- Grid 1D và grid-stride loop<br/>- Kernel cập nhật K*D tọa độ; host kiểm tra tổng độ dịch chuyển"]
 
     P --> C
     C --> A1 --> M
@@ -84,7 +84,7 @@ flowchart TB
 #### Bước 2: Communication (Truyền thông & Xử lý Race Condition)
 - **Truyền thông đọc (One-to-All Broadcast):** Mọi tác vụ $T_i$ đều cần đọc chung mảng tâm cụm hiện tại `centroids[K * D]`. Vì kích thước $K \cdot D$ nhỏ hơn rất nhiều so với $N \cdot D$, dữ liệu tâm cụm được hưởng lợi mạnh từ **L1/L2 Cache** hoặc nạp vào **Shared Memory / Constant Cache** để tái sử dụng cho cả block.
 - **Truyền thông ghi (Many-to-Few Reduction — Nguồn gốc Race Condition):** Nhiều tác vụ $T_i$ có chung nhãn cụm $c_i = k$ phải cùng cộng vào `new_centroids[k * D + d]` và `counts[k]`. Nếu ghi không đồng bộ sẽ mất dữ liệu (lost update). Cần cơ chế đồng bộ hóa nguyên tử hoặc tích lũy phân cấp (privatization).
-- **Kiểm tra hội tụ (All-Reduce nhỏ):** Tính tổng bình phương độ dịch chuyển $\Delta = \sum_{k=0}^{K-1} \|\boldsymbol{\mu}_k^{\text{new}} - \boldsymbol{\mu}_k^{\text{old}}\|^2$ để so sánh với ngưỡng `tol` (dừng sớm nếu $\Delta < \text{tol}^2$).
+- **Kiểm tra hội tụ:** Kernel cập nhật tâm cộng tổng bình phương độ dịch chuyển $\Delta = \sum_{k=0}^{K-1} \|\boldsymbol{\mu}_k^{\text{new}} - \boldsymbol{\mu}_k^{\text{old}}\|^2$ bằng `atomicAdd`. Host đọc một giá trị `double` và dừng nếu $\Delta \le \text{tol}^2$ hoặc đã đạt `max_iters`.
 
 #### Bước 3: Agglomeration (Gộp cụm — So sánh 2 Phương án Kỹ thuật)
 
@@ -92,26 +92,25 @@ Nhóm cài đặt và đối chiếu trực tiếp **2 chiến lược gộp c�
 
 | Tiêu chí | Phương án 1: Global Memory `atomicAdd` (`kmeans_cuda_atomic.cu`) | Phương án 2: Shared Memory cục bộ + Reduction (`kmeans_cuda_shmem.cu`) |
 | :--- | :--- | :--- |
-| **Cơ chế gộp** | Không gộp trung gian theo block. Sau khi tìm ra cụm gần nhất $c_i$, từng thread gọi thẳng `atomicAdd(&d_sums[c_i * D + d], x_i[d])` và `atomicAdd(&d_counts[c_i], 1)` trên Global Memory. | **Privatization theo Block:** Mỗi block cấp phát mảng cục bộ `s_sums[K * D]` và `s_counts[K]` trên **Shared Memory** (khởi tạo 0, `__syncthreads()`). Các thread trong block cộng vào Shared Memory của block mình trước. Cuối kernel, các thread hợp tác đẩy tổng của block ra Global Memory **đúng 1 lần/block**. |
-| **Số lệnh `atomicAdd` lên Global Mem** | $O(N \cdot (D + 1))$ — rất lớn khi $N = 10^6$, tranh chấp cực cao khi $K$ nhỏ (nhiều thread cùng đâm vào 1 cụm). | $O(\text{num\_blocks} \cdot K \cdot (D + 1))$ — giảm tranh chấp Global Memory đi gấp **$B$ lần** (ví dụ 256 lần) khi số điểm mỗi cụm lớn. |
-| **Giới hạn phần cứng** | Không bị giới hạn bởi dung lượng Shared Memory; chạy được với mọi $K, D$ rất lớn. | Yêu cầu $(K \cdot D + K) \times 4\text{ bytes} \le 48\text{ KB}$ (giới hạn tĩnh Shared Memory trên Tesla T4). Ví dụ với $D=32, K=128 \Rightarrow 16.5\text{ KB}$ (vừa đủ trong 48 KB); nếu vượt ngưỡng cần fallback sang `atomicAdd` hoặc chia lát (tiling theo chiều $D$). |
+| **Cơ chế gộp** | Mỗi luồng cộng thẳng tọa độ và bộ đếm của cụm gần nhất vào Global Memory bằng `atomicAdd`. | Mỗi block đặt tổng và bộ đếm cục bộ về 0, đồng bộ, cộng bằng `atomicAdd` trong Shared Memory rồi đồng bộ lần nữa. Các luồng gộp từng tổng và bộ đếm của cụm có điểm lên Global Memory. |
+| **Số lệnh `atomicAdd` toàn cục trong kernel gán cụm** | $N(D+1)$. | $(D+1)\sum_b K_b$, với $K_b$ là số cụm có điểm trong block $b$. Mức giảm phụ thuộc số cụm khác nhau mà mỗi block xử lý. |
+| **Giới hạn bộ nhớ** | Tổng tọa độ và bộ đếm nằm trong Global Memory. | Dùng $K(8D+4)$ byte Shared Memory động mỗi block. Với $D=32, K=128$ cần 33 280 byte. Backend báo lỗi trước khi launch nếu vượt giới hạn mặc định của GPU. |
 
 #### Bước 4: Mapping (Ánh xạ lên GPU NVIDIA Tesla T4)
 - **Cấu hình thực thi Kernel Gán cụm & Tích lũy:**
-  - Tổ chức Grid 1 chiều: `block_size` $B \in \{128, 256, 512\}$ (khảo sát thực nghiệm để tìm độ chiếm dụng SM — *Occupancy* — tối ưu), số block `grid_size = (N + B - 1) / B`.
-  - Mỗi thread phụ trách 1 điểm khách hàng $i = \text{blockIdx.x} \cdot \text{blockDim.x} + \text{threadIdx.x}$ (kiểm tra biên `if (i < N)`).
-  - Trong biến thể `Shared Memory`: cấp phát bộ nhớ động `extern __shared__ float smem[]` khi launch kernel `<<<grid, block, shmem_bytes>>>` để linh hoạt theo $K$ và $D$ tại runtime.
+  - Grid 1 chiều có tối đa $\lceil N/B\rceil$ block và tuân theo giới hạn của GPU. Mỗi luồng duyệt các điểm của mình bằng *grid-stride loop*.
+  - Biến thể Shared Memory dùng vùng nhớ động với mảng tổng `double` ở đầu và mảng đếm `int` ngay sau. Cả block đi qua hai lần đồng bộ, kể cả các luồng nằm ngoài phạm vi $N$ ở block cuối.
 - **Phân hoạch động tài nguyên SM & Độ chiếm dụng — Occupancy (Kirk & Hwu, 2010, Ch. 5.4 & Ch. 6.3):**
   - Tài nguyên **Shared Memory** và **Registers** trên mỗi SM là hữu hạn và được chia sẻ giữa tất cả các block đang đồng trú trên SM đó.
-  - Ở biến thể `Shared Memory`, ngay cả khi $(K \cdot D + K) \times 4\text{ bytes} \le 48\text{ KB}$ (hợp lệ để chạy), việc tiêu thụ Shared Memory quá lớn trên mỗi block sẽ làm **giảm số block đồng thời trên mỗi SM** (giảm số Warp sẵn sàng để che giấu độ trễ truy cập bộ nhớ — *latency hiding*). Do đó cần khảo sát thực nghiệm đồng thời cả $K$, $D$ và `block_size` để xác định ngưỡng mà `Shared Memory` vượt trội `atomicAdd`.
+  - Khi $K(8D+4)$ tăng trong giới hạn cho phép, dung lượng theo block có thể làm giảm số block đồng thời trên mỗi SM. Khảo sát đồng thời $K$, $D$ và `block_size` để xác định khi nào Shared Memory có lợi.
 - **Phân tích tổ chức bộ nhớ dữ liệu (Row-Major / AoS vs Coalescing — Kirk & Hwu, 2010, Ch. 6.2):**
   - Tệp nhị phân `.bin` lưu dữ liệu khách hàng theo dạng **Row-Major (`data[i * D + d]`)** để giữ sự đơn giản, tương thích trực tiếp với `numpy` / `scikit-learn` và bản CPU.
   - Trên GPU, khi các thread liên tiếp `i` và `i+1` trong cùng một Warp cùng đọc chiều `d`, khoảng cách địa chỉ là `stride = D` (không liên tiếp tuyệt đối khi $D > 1$; tuy nhiên trên kiến trúc Turing `sm_75` có L1/L2 Cache lớn giúp giảm đáng kể chi phí strided access). Bố cục cột (*Structure of Arrays — SoA*, `data[d * N + i]`) là hướng tối ưu hóa mở rộng được ghi nhận trong đánh giá hiệu năng.
 - **Cấu hình thực thi Kernel Cập nhật tâm mới (Divide & Check Convergence):**
-  - Launch `K` hoặc `K * D` threads nhẹ để chia `d_sums[k*D + d] / d_counts[k]`, cập nhật `d_centroids`, tính độ dịch chuyển và reset mảng tổng cho vòng lặp kế tiếp ngay trên GPU — tránh truyền dữ liệu qua lại PCIe ở từng vòng lặp!
+  - Kernel cập nhật phân việc theo từng tọa độ trong $K \cdot D$ tọa độ tâm. Cụm rỗng giữ tâm cũ. Đầu mỗi vòng, tổng, bộ đếm và độ dịch chuyển được đặt về 0 trên GPU.
 - **Quản lý truyền thông Host–Device (Khấu hao chi phí PCIe theo Định luật Amdahl):**
   - Mảng dữ liệu khách hàng `d_data` ($N \cdot D$ float) chỉ được copy **đúng 1 lần duy nhất (`h2d_ms`)** trước vòng lặp Lloyd.
-  - Trong suốt `max_iters` vòng lặp, toàn bộ tính toán diễn ra khép kín trên VRAM của GPU (`compute_ms`), chỉ kéo kết quả `centroids` và `labels` về CPU **1 lần duy nhất (`d2h_ms`)** sau khi hội tụ.
+  - Mỗi vòng chép một `double` về host để kiểm tra hội tụ. Sau vòng cuối, GPU gán lại nhãn theo tâm cuối rồi chép tâm và nhãn về host. Các lượt chép này tính vào `d2h_ms`. SSE được tính trên host bằng hàm chung, ngoài thời gian kernel.
 
 ---
 
