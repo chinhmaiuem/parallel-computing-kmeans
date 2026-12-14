@@ -57,7 +57,7 @@
         <mxCell id="a_v1" value="Phương án 1: Global atomicAdd&#xa;(kmeans_cuda_atomic.cu)&#xa;- 1 thread / 1 khách hàng x_i&#xa;- Gọi trực tiếp atomicAdd lên&#xa;  d_sums[K*D], d_counts[K]&#xa;- Ưu: Không giới hạn K*D&#xa;- Nhược: Tranh chấp cao khi K nhỏ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#EF6C00;fontSize=11.5;align=left;spacingLeft=10;" vertex="1" parent="a_box">
           <mxGeometry x="15" y="50" width="245" height="165" as="geometry" />
         </mxCell>
-        <mxCell id="a_v2" value="Phương án 2: Shared Mem + Reduction&#xa;(kmeans_cuda_shmem.cu)&#xa;- Mỗi Block có mảng cục bộ&#xa;  s_sums[K*D], s_counts[K] trên SMEM&#xa;- Cộng nội khối trước, __syncthreads()&#xa;- Gộp ra Global Mem 1 lần / Block&#xa;- Ưu: Giảm xung đột Global gấp B lần&#xa;- Giới hạn: (K*D + K)*4B &lt;= 48 KB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFCC80;strokeColor=#E65100;fontSize=11.5;align=left;spacingLeft=10;" vertex="1" parent="a_box">
+        <mxCell id="a_v2" value="Phương án 2: Shared Mem + Reduction&#xa;(kmeans_cuda_shmem.cu)&#xa;- Mỗi Block có mảng cục bộ&#xa;  s_sums[K*D] (double), s_counts[K]&#xa;- Cộng nội khối trước, __syncthreads()&#xa;- Gộp ra Global Mem 1 lần / Block&#xa;- Ưu: Giảm xung đột Global gấp B lần&#xa;- Giới hạn: K*(8*D + 4) &lt;= 48 KB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFCC80;strokeColor=#E65100;fontSize=11.5;align=left;spacingLeft=10;" vertex="1" parent="a_box">
           <mxGeometry x="15" y="245" width="245" height="190" as="geometry" />
         </mxCell>
 

@@ -7,6 +7,29 @@
 #include <stdexcept>
 #include <vector>
 
+namespace {
+
+// Tìm cụm gần nhất theo bình phương khoảng cách Euclid; hòa ưu tiên chỉ số k nhỏ hơn (<).
+int nearest_cluster_cpu(const float* x, const float* centroids, int D, int K) {
+    int best_k = 0;
+    double best_dist_sq = std::numeric_limits<double>::infinity();
+    for (int k = 0; k < K; ++k) {
+        const float* mu = centroids + static_cast<std::size_t>(k) * D;
+        double dist_sq = 0.0;
+        for (int d = 0; d < D; ++d) {
+            const double diff = static_cast<double>(x[d]) - static_cast<double>(mu[d]);
+            dist_sq += diff * diff;
+        }
+        if (dist_sq < best_dist_sq) {
+            best_dist_sq = dist_sq;
+            best_k = k;
+        }
+    }
+    return best_k;
+}
+
+}  // namespace
+
 KMeansResult run_kmeans_cpu(const Dataset& ds, const KMeansConfig& cfg) {
     if (ds.N <= 0 || ds.D <= 0 || cfg.K <= 0 || cfg.K > ds.N) {
         throw std::invalid_argument(
@@ -62,26 +85,9 @@ KMeansResult run_kmeans_cpu(const Dataset& ds, const KMeansConfig& cfg) {
         // Bước 2a: Gán cụm (Assignment) & Cộng dồn tọa độ bằng double
         for (int i = 0; i < N; ++i) {
             const float* x = ds.point(i);
-            int best_k = 0;
-            double best_dist_sq = std::numeric_limits<double>::infinity();
+            const int best_k = nearest_cluster_cpu(x, res.centroids.data(), D, K);
 
-            for (int k = 0; k < K; ++k) {
-                const float* mu = &res.centroids[static_cast<std::size_t>(k) * D];
-                double dist_sq = 0.0;
-                for (int d = 0; d < D; ++d) {
-                    const double diff = static_cast<double>(x[d]) - static_cast<double>(mu[d]);
-                    dist_sq += diff * diff;
-                }
-                // Khi khoảng cách bằng nhau, ưu tiên chỉ số cụm k nhỏ hơn (<)
-                if (dist_sq < best_dist_sq) {
-                    best_dist_sq = dist_sq;
-                    best_k = k;
-                }
-            }
-
-            res.labels[static_cast<std::size_t>(i)] = best_k;
             counts[static_cast<std::size_t>(best_k)] += 1;
-
             double* sum_k = &sums[static_cast<std::size_t>(best_k) * D];
             for (int d = 0; d < D; ++d) {
                 sum_k[d] += static_cast<double>(x[d]);
@@ -113,6 +119,12 @@ KMeansResult run_kmeans_cpu(const Dataset& ds, const KMeansConfig& cfg) {
         if (shift_sq <= tol_sq) {
             break;
         }
+    }
+
+    // Bước 2c: Gán lại nhãn theo bộ tâm cuối cùng (khớp quy tắc với 2 backend CUDA kể cả khi dừng tại max_iters)
+    for (int i = 0; i < N; ++i) {
+        res.labels[static_cast<std::size_t>(i)] =
+            nearest_cluster_cpu(ds.point(i), res.centroids.data(), D, K);
     }
 
     compute_timer.stop();
