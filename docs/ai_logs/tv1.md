@@ -46,3 +46,18 @@
   - Kiểm thử ca biên: $K = 1$ khớp chính xác `SSE = 20.0`; 10 điểm trùng nhau có cụm rỗng trả về `SSE = 0.0` và không `NaN`; đối chiếu bộ 300 điểm 3 cụm với `scikit-learn 1.5.2` khớp chính xác 6 chữ số thập phân (`6.733249 == 6.733249`).
   - Chạy `python tests/test_correctness.py` cục bộ: pass các test giao ước `.bin`/CSV và hàm sinh cụm `make_separated_blobs`; các ca test gọi binary CUDA (`a1_dot`, `a2_kmeans`) sẽ được chạy đầy đủ qua `make all && make test` trên Google Colab T4 ngay sau khi TV2 hoàn thiện và merge `main_kmeans.cu` cùng 2 kernel CUDA vào `dev`.
 - **Commit/issue liên quan:** `fb421fc`, `484660e`, `d5ddc5b`, `a426daf`, `48262dd` (nhánh `feat/a1-and-baseline`).
+
+### 4 — Rà soát chéo toàn nhóm & Sửa lỗi đồng bộ phần Thành viên 1
+- **Thời gian:** 2026-12-14
+- **Người sử dụng:** Nguyễn Đình Chính (`chinhmaiuem`) — Thành viên 1
+- **Công cụ/mô hình:** Antigravity (Google DeepMind) / Gemini
+- **Mục đích:** Rà soát lỗi tích hợp giữa 3 nhánh (`feat/a1-and-baseline`, `feat/a2-cuda-kernels`, `feat/data-benchmark`), xử lý ghi chú của TV2 về sai khác nhãn CPU khi dừng ở `max_iters`, sửa ngoại lệ `.gitignore` cho `tests/sample_data/*.bin`, và đồng bộ công thức bộ nhớ Shared Memory trên sơ đồ PCAM A2.
+- **Prompt hoặc tóm tắt prompt:** Yêu cầu kiểm tra lỗi của cả 3 thành viên và sửa các lỗi thuộc nhánh `feat/a1-and-baseline` mà không gây xung đột khi gộp PR của TV2/TV3 vào `dev`.
+- **Kết quả:** Cập nhật `src/a2_kmeans/kmeans_cpu.cpp` (bổ sung bước gán lại nhãn cuối cùng sau vòng lặp Lloyd), bổ sung `!tests/sample_data/*.bin` vào `.gitignore`, và đồng bộ `docs/diagrams/pcam_a2.drawio` + `pcam_a2.png` sang công thức `K*(8*D + 4) <= 48 KB` khớp `double` accumulator của TV2.
+- **Phần đã sử dụng:** Hàm phụ trợ `nearest_cluster_cpu` và vòng gán lại nhãn cuối trong `kmeans_cpu.cpp`, quy tắc `.gitignore`, và bản vẽ `pcam_a2` cập nhật.
+- **Chỉnh sửa của nhóm:** Giữ nguyên `Makefile` ở nhánh TV1 để tránh xung đột với thay đổi `A2_HEADERS` của TV2 khi Merge vào `dev`.
+- **Kiểm chứng:**
+  - Biên dịch `kmeans_cpu.cpp` + `kmeans_init.cu` của TV2 bằng `g++ -std=c++17 -O3 -Wall -Wextra -Werror` (0 lỗi, 0 warning).
+  - Chạy lại đúng ca kiểm thử `max_iters = 1` do TV2 chỉ ra (`{0, 5, 6, 6, 6, 6, 10}`, $K=2$, tâm đầu `{0, 10}`): bản CPU giờ trả về đúng `centroids = {2.5, 6.8}`, `labels = {0, 1, 1, 1, 1, 1, 1}`, và **`SSE = 22.29`** — khớp 100% với 2 bản CUDA của TV2.
+  - Xác nhận `.gitignore` bằng `git check-ignore -v` (chặn `data/customers_1m.bin`, cho phép `tests/sample_data/customers_small.bin`); xác thực XML của `pcam_a2.drawio` và kiểm tra thị giác ảnh `pcam_a2.png`.
+- **Commit/issue liên quan:** `5840d73`, `b784e05`, `1e5880b` (nhánh `feat/a1-and-baseline`).
