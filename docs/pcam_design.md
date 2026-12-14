@@ -36,13 +36,16 @@ flowchart LR
 - Để hạn chế chi phí tạo quá nhiều tác vụ nhỏ và giảm áp lực truyền thông toàn cục:
   1. **Gộp theo Thread (Grid-Stride Loop):** Mỗi CUDA thread cộng dồn nhiều phần tử cách nhau một bước `stride = blockDim.x * gridDim.x` trực tiếp vào **thanh ghi cục bộ (`double local_sum`)**. Việc dùng `double` cho thanh ghi giúp hạn chế sai số cộng dồn dấu phẩy động khi $N$ lớn.
   2. **Gộp theo Block (`B` = 128, 256 hoặc 512 threads):** Các thread trong cùng 1 block ghi `local_sum` vào mảng `sdata[B]` trên **Shared Memory** (độ trễ cực thấp), thực hiện **Tree Reduction nội khối** trong $\log_2 B$ bước với đồng bộ `__syncthreads()`.
+     - **Giảm Warp/Thread Divergence (Kirk & Hwu, 2010, Ch. 6.1, Fig. 6.4–6.5):** Thay vì cộng cặp kề nhau (gây phân nhánh trong mọi Warp ở mọi vòng lặp), thuật toán khởi tạo `stride = blockDim.x >> 1` và dịch phải 1 bit (`s >>= 1`) sau mỗi vòng. Nhờ vậy, các thread hoạt động (`tid < s`) luôn nằm liên tiếp ở các Warp đầu tiên, **triệt tiêu hoàn toàn Thread Divergence** cho đến khi `s < 32` (5 vòng cuối trong 1 Warp).
   3. **Gộp kết quả liên khối:** Chỉ có đúng **1 thread (`tid == 0`) của mỗi block** ghi tổng cục bộ của block ra mảng `partial_sums[blockIdx.x]` (hoặc cộng bằng `atomicAdd` lên kết quả cuối cùng với số lần tranh chấp giảm đi hàng nghìn lần).
 
 #### Bước 4: Mapping (Ánh xạ)
 - **Kiến trúc đích:** NVIDIA Tesla T4 (`40 SM`, mỗi SM tối đa 1.024 threads hoạt động).
 - **Ánh xạ Grid/Block:** Chọn kích thước block $B \in \{128, 256, 512\}$ (bội số của kích thước Warp = 32), số block `gridDim.x` đủ lớn để bão hòa 40 SM (ví dụ `min((N + B - 1) / B, 40 * 8)` với Grid-Stride Loop).
-- **Tối ưu truy cập bộ nhớ:** Thread `t` và `t+1` trong cùng một Warp truy cập `a[idx]` và `a[idx+1]` liên tiếp nhau $\rightarrow$ đạt **100% Coalesced Memory Access** trên Global Memory.
-- **Tách bạch đo đạc:** Tách riêng thời gian `init_ms` (khởi tạo vector), `h2d_ms` (`cudaMemcpy` Host $\rightarrow$ Device), `compute_ms` (`cudaEvent` bao quanh kernel), và `d2h_ms` (Device $\rightarrow$ Host).
+- **Tối ưu truy cập bộ nhớ (Kirk & Hwu, 2010, Ch. 6.2):** Thread `t` và `t+1` trong cùng một Warp truy cập `a[idx]` và `a[idx+1]` liên tiếp nhau $\rightarrow$ đạt **100% Coalesced Global Memory Access**.
+- **Lưu ý sai số số học & Định luật Amdahl (Kirk & Hwu, 2010, Ch. 7.5 & Ch. 10.2):**
+  - Phép cộng dấu phẩy động **không có tính kết hợp** (*non-associative*): thứ tự cộng cây nhị phân trên GPU sẽ có sai khác rất nhỏ ($\approx 10^{-11}$ khi tích lũy `double`) so với cộng tuyến tính trên CPU — đây là hiện tượng chuẩn xác về mặt số học, không phải lỗi thuật toán.
+  - Theo **Định luật Amdahl**, với bài toán *Memory-Bound* chỉ duyệt dữ liệu 1 lần như A1, chi phí khởi tạo (`init_ms`) và truyền PCIe (`h2d_ms`) chiếm tỷ trọng lớn so với tính toán thuần (`compute_ms`), do đó bắt buộc tách bạch 4 pha khi đo đạc.
 
 ---
 
@@ -98,9 +101,15 @@ Nhóm cài đặt và đối chiếu trực tiếp **2 chiến lược gộp c�
   - Tổ chức Grid 1 chiều: `block_size` $B \in \{128, 256, 512\}$ (khảo sát thực nghiệm để tìm độ chiếm dụng SM — *Occupancy* — tối ưu), số block `grid_size = (N + B - 1) / B`.
   - Mỗi thread phụ trách 1 điểm khách hàng $i = \text{blockIdx.x} \cdot \text{blockDim.x} + \text{threadIdx.x}$ (kiểm tra biên `if (i < N)`).
   - Trong biến thể `Shared Memory`: cấp phát bộ nhớ động `extern __shared__ float smem[]` khi launch kernel `<<<grid, block, shmem_bytes>>>` để linh hoạt theo $K$ và $D$ tại runtime.
+- **Phân hoạch động tài nguyên SM & Độ chiếm dụng — Occupancy (Kirk & Hwu, 2010, Ch. 5.4 & Ch. 6.3):**
+  - Tài nguyên **Shared Memory** và **Registers** trên mỗi SM là hữu hạn và được chia sẻ giữa tất cả các block đang đồng trú trên SM đó.
+  - Ở biến thể `Shared Memory`, ngay cả khi $(K \cdot D + K) \times 4\text{ bytes} \le 48\text{ KB}$ (hợp lệ để chạy), việc tiêu thụ Shared Memory quá lớn trên mỗi block sẽ làm **giảm số block đồng thời trên mỗi SM** (giảm số Warp sẵn sàng để che giấu độ trễ truy cập bộ nhớ — *latency hiding*). Do đó cần khảo sát thực nghiệm đồng thời cả $K$, $D$ và `block_size` để xác định ngưỡng mà `Shared Memory` vượt trội `atomicAdd`.
+- **Phân tích tổ chức bộ nhớ dữ liệu (Row-Major / AoS vs Coalescing — Kirk & Hwu, 2010, Ch. 6.2):**
+  - Tệp nhị phân `.bin` lưu dữ liệu khách hàng theo dạng **Row-Major (`data[i * D + d]`)** để giữ sự đơn giản, tương thích trực tiếp với `numpy` / `scikit-learn` và bản CPU.
+  - Trên GPU, khi các thread liên tiếp `i` và `i+1` trong cùng một Warp cùng đọc chiều `d`, khoảng cách địa chỉ là `stride = D` (không liên tiếp tuyệt đối khi $D > 1$; tuy nhiên trên kiến trúc Turing `sm_75` có L1/L2 Cache lớn giúp giảm đáng kể chi phí strided access). Bố cục cột (*Structure of Arrays — SoA*, `data[d * N + i]`) là hướng tối ưu hóa mở rộng được ghi nhận trong đánh giá hiệu năng.
 - **Cấu hình thực thi Kernel Cập nhật tâm mới (Divide & Check Convergence):**
   - Launch `K` hoặc `K * D` threads nhẹ để chia `d_sums[k*D + d] / d_counts[k]`, cập nhật `d_centroids`, tính độ dịch chuyển và reset mảng tổng cho vòng lặp kế tiếp ngay trên GPU — tránh truyền dữ liệu qua lại PCIe ở từng vòng lặp!
-- **Quản lý truyền thông Host–Device:**
+- **Quản lý truyền thông Host–Device (Khấu hao chi phí PCIe theo Định luật Amdahl):**
   - Mảng dữ liệu khách hàng `d_data` ($N \cdot D$ float) chỉ được copy **đúng 1 lần duy nhất (`h2d_ms`)** trước vòng lặp Lloyd.
   - Trong suốt `max_iters` vòng lặp, toàn bộ tính toán diễn ra khép kín trên VRAM của GPU (`compute_ms`), chỉ kéo kết quả `centroids` và `labels` về CPU **1 lần duy nhất (`d2h_ms`)** sau khi hội tụ.
 
@@ -110,9 +119,18 @@ Nhóm cài đặt và đối chiếu trực tiếp **2 chiến lược gộp c�
 
 1. **Khảo sát tham số theo thiết kế PCAM:**
    - Quy mô khách hàng: $N \in \{10^4, 10^5, 10^6\}$.
-   - Số chiều & số phân khúc: $D \in \{8, 16, 32, 64\}$, $K \in \{8, 32, 128\}$ (làm rõ mức độ tranh chấp của `atomicAdd` khi $K$ nhỏ vs khi $K$ lớn, và lợi ích của `Shared Memory`).
+   - Số chiều & số phân khúc: $D \in \{8, 16, 32, 64\}$, $K \in \{8, 32, 128\}$ (làm rõ mức độ tranh chấp của `atomicAdd` khi $K$ nhỏ vs khi $K$ lớn, và tác động của Shared Memory / Occupancy).
    - Tài nguyên GPU: `block_size` $\in \{128, 256, 512\}$.
    - Khởi tạo: **Random** vs **K-means++** (so sánh `init_ms`, số vòng lặp `iters` và chất lượng hội tụ `SSE`).
 2. **Độ đo hiệu năng & thống kê:**
    - Tách bạch 4 pha (`io_ms`, `init_ms`, `h2d_ms + d2h_ms`, `compute_ms`).
    - Mỗi cấu hình chạy tối thiểu **5 lần**, báo cáo **Median**, **Min–Max** và **IQR**, tính $\text{Speedup} = T_{\text{CPU}} / T_{\text{GPU}}$ (cả tổng thời gian lẫn thời gian tính toán thuần).
+
+---
+
+## Phần 4: Tài liệu Tham khảo Kỹ thuật (Đã đối chiếu trực tiếp)
+1. **David B. Kirk and Wen-mei W. Hwu**, *Programming Massively Parallel Processors: A Hands-on Approach* (1st Edition), Morgan Kaufmann / Elsevier, 2010 — đối chiếu Ch. 5.4 (*Memory as a Limiting Factor*), Ch. 6.1 (*Thread Divergence in Reduction*, Fig. 6.4–6.5), Ch. 6.2 (*Global Memory Coalescing*), Ch. 6.3 (*Dynamic Partitioning of SM Resources*), Ch. 7.5 (*Floating-Point Non-Associativity*), và Ch. 10.2 (*Amdahl's Law & Problem Decomposition*).
+2. **Ian Foster**, *Designing and Building Parallel Programs*, Addison-Wesley, 1995 — Ch. 2 (Quy trình 4 bước PCAM).
+3. **David Arthur and Sergei Vassilvitskii**, *"k-means++: The Advantages of Careful Seeding"*, *Proc. SODA '07*, pp. 1027–1035, 2007.
+4. **Stuart P. Lloyd**, *"Least squares quantization in PCM"*, *IEEE Trans. Information Theory*, Vol. 28, No. 2, pp. 129–137, 1982.
+5. **NVIDIA Corporation**, *CUDA C++ Programming Guide* (tham số kiến trúc Turing `sm_75` / Tesla T4).
