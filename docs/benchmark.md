@@ -1,6 +1,6 @@
 # Quy trình dữ liệu và thực nghiệm — thành viên 3
 
-## Trạng thái tích hợp (2026-12-13)
+## Trạng thái tích hợp (2026-12-17)
 
 Nhánh `feat/data-benchmark` đã có A1 và ba phiên bản A2 (CPU, CUDA Atomic,
 CUDA Shared Memory). [Bàn giao của TV2](kmeans_handoff.md) ghi lại lượt kiểm thử
@@ -11,8 +11,22 @@ và [kết quả đo](../results/tv3/README.md) để phân tích phiên đầy 
 của notebook và runner TV3. Nếu gọi trực tiếp chương trình C++ phải truyền
 `--max-iters 300` vì mặc định CLI gốc là 100. Hai nhóm từng chạm giới hạn cũ
 đều có N=1.000.000, D=3, K=16. Random cần 175 vòng và K-means++ cần 269 vòng.
-Khi số vòng lặp chạm `max_iters`, cần kiểm tra lại cách gán nhãn theo tâm cuối
-trước khi so sánh SSE của CPU và GPU.
+
+Hai phiên ngày 13/12 dùng `80d2f05`. Nhánh TV3 hiện có bản CPU gán nhãn theo tâm cuối từ `dev` (`fb45cd8`). Vòng gán nhãn bổ sung nằm trong `compute_ms`. Đo lại A2 để đánh giá hiệu năng phiên bản này. Chạm giới hạn vòng lặp cần kiểm tra hội tụ, kể cả khi SSE của CPU và GPU giống nhau.
+
+## Chạy Colab và đọc kết quả
+
+Trong [notebook](../notebooks/benchmark_colab.ipynb), chọn `BRANCH` hoặc giữ `auto` để ưu tiên main, dev rồi feat/data-benchmark có đầy đủ công cụ. Nếu nhập `REVISION`, notebook dùng SHA 40 ký tự đó và dừng khi thiếu công cụ, không chuyển sang nhánh khác. Kiểm tra commit ở ô chuẩn bị. Các commit trước khi có `session_figures.py` cần dùng notebook cùng thời điểm.
+
+| Chế độ | A1 | A2 | Lượt khởi động |
+|---|---:|---:|---:|
+| day_du | 16 cấu hình × 5 = 80 | 378 cấu hình × 5 = 1.890 | 394 |
+| nhanh | 10 lượt | 30 lượt | 8 |
+| mau | Bỏ qua | Đọc CSV 15 dòng của TV2 | 0 |
+
+Mỗi đợt thành công được sao lưu vào Drive nếu bật `SAVE_DRIVE`. Khi phiên còn hoạt động có thể chạy lại ô thu thập. Không ghép đợt đo từ máy ảo khác. Phiên 13/12 mất khoảng 29 phút đến khi ghi index. Phiên mới có A1 lớn hơn và CPU mới nên thời gian có thể thay đổi.
+
+Trong ZIP mới của `day_du`, xem `analysis/report.pdf`, `a1_scaling.png`, `a2_scaling.png`, `initialization.png` và các bảng cùng thư mục. Khi cần, giải nén ZIP và chạy `python scripts/session_figures.py DUONG_DAN_THU_MUC_PHIEN` để tạo lại từ một phiên đầy đủ. Kiểm tra `a2_review.csv` trước khi kết luận. Không ghi đè dữ liệu ngày 13/12 trong `results/tv3` bằng số đo từ mã mới.
 
 ## Cài đặt và kiểm tra độc lập GPU
 
@@ -22,9 +36,9 @@ python -m unittest discover -s tests -p test_data_pipeline.py -v
 python scripts/generate_data.py --output-dir data --sizes 10000 100000 1000000 --dims 3 8 16
 ```
 
-Mẫu nhỏ tái lập: dùng `--output-dir data/small --sizes 32 --dims 3 --clusters 4`.
+Mẫu 100 điểm, 3 chiều đã có trong [tests/sample_data](../tests/sample_data/README.md), kèm CSV, SHA-256 và lệnh tạo lại.
 Không cần tải dữ liệu khách hàng thật. Các đặc trưng dương có độ lệch được sinh
-từ hỗn hợp lognormal, mô phỏng RFM khi D=3 và đặc trưng hành vi tổng hợp khi D>3.
+từ hỗn hợp lognormal. Các cột là đặc trưng tổng hợp, chưa gắn đơn vị nghiệp vụ RFM.
 Đây không phải dữ liệu kinh doanh đã xác thực. Chuẩn hóa z-score theo từng cột
 để tránh một đặc trưng chi phối khoảng cách Euclid. Manifest lưu seed, trung bình,
 độ lệch chuẩn và SHA-256. Cùng phiên bản NumPy, cấu hình và seed cho dữ liệu tái lập.
@@ -41,7 +55,7 @@ python scripts/run_benchmark.py --task a1 --runs 5 --out results/raw/a1.csv
 python scripts/plot_results.py --input results/raw/a1.csv --out-dir results/figures/a1 --resources 40 --resource-definition "Tesla T4 SM count, CPU/GPU compute speedup per SM"
 ```
 
-A1 sinh hai vector qua `--n`, cùng seed giữa CPU và GPU. GPU dùng `--verify` để
+Mặc định A1 đo 10 nghìn, 100 nghìn, 1 triệu và 10 triệu phần tử. Đổi bằng `--sizes` trong runner A1. A1 sinh hai vector qua `--n`, cùng seed giữa CPU và GPU. GPU dùng `--verify` để
 ghi abs_error. Script chưa đặt ngưỡng sai số chấp nhận: kiểm tra abs_error cùng
 độ lớn kết quả và phối hợp bộ test đúng đắn của thành viên 1 trước khi báo cáo.
 
@@ -71,7 +85,7 @@ python scripts/run_benchmark.py --data-dir data --max-iters 300 --runs 5 --out r
 python scripts/plot_results.py --input results/raw/a2.csv --out-dir results/figures/a2 --resources 40 --resource-definition "Tesla T4 SM count, CPU/GPU compute speedup per SM"
 ```
 
-Mặc định khảo sát N=10^4,10^5,10^6; D=3,8,16 từ dữ liệu; K=4,8,16;
+Với A2, chọn `--sizes` ở bước sinh dữ liệu. Runner đọc N,D từ các file .bin trong thư mục đầu vào. Mặc định khảo sát N=10^4,10^5,10^6; D=3,8,16 từ dữ liệu; K=4,8,16;
 hai khởi tạo; GPU block=128,256,512. CPU chỉ đo một cấu hình mỗi tổ hợp.
 Có một lần warm-up riêng bị loại khỏi thống kê, rồi ít nhất 5 tiến trình đo.
 Mỗi tiến trình GPU A1 vẫn tự khởi tạo ngữ cảnh CUDA ngoài vùng đo. `wall_ms`

@@ -5,7 +5,8 @@
 > runner, thống kê/biểu đồ và kiểm thử Python. Nhánh `feat/data-benchmark`
 > đã tích hợp A2 CPU và cả hai bản CUDA. Xem [kiểm thử và CSV mẫu của TV2](docs/kmeans_handoff.md).
 > [Báo cáo thực nghiệm TV3](output/pdf/report.pdf) · [Bảng và biểu đồ](results/tv3/analysis).
-> Bản chính dùng 300 vòng tối đa, seed 42 và ngưỡng 0,0001. Cả 54 nhóm A2 hội tụ.
+> Bản 300 vòng ngày 13/12 dùng seed 42 và ngưỡng 0,0001. Cả 54 nhóm A2 đã hội tụ trên commit `80d2f05`.
+> CPU được sửa ngày 14/12. Dùng notebook mới để đo lại A2 và bổ sung A1 ở 10 triệu phần tử. [Mẫu đầu vào nhỏ](tests/sample_data/README.md).
 > Chỉ số `efficiency` chuẩn hóa speedup tính toán theo 40 SM trên Tesla T4.
 > Tái tạo kết quả từ CSV bằng `python scripts/report_tv3.py` sau khi cài thư viện Python.
 
@@ -58,7 +59,11 @@ Dự án cài đặt, phân tích thiết kế theo mô hình **PCAM** và đán
 
 ## 3. Hướng dẫn Cài đặt & Tái lập Thí nghiệm trên Google Colab
 
-### Bước 1: Kết nối Google Drive và Clone Repository
+**Cách chạy đầy đủ.** Mở [notebook](notebooks/benchmark_colab.ipynb) trong Colab, chọn T4, `MODE="day_du"` và chạy tất cả các ô. `BRANCH="auto"` chọn nhánh đầu tiên có đủ công cụ theo thứ tự main, dev, feat/data-benchmark. Để cố định bản nộp, chọn nhánh cụ thể hoặc nhập SHA 40 ký tự của bản tương thích vào `REVISION`. SHA được ưu tiên hơn nhánh. Kiểm tra commit in ở ô chuẩn bị.
+
+A1 gồm 4 quy mô, A2 gồm 3 quy mô. Phiên đầy đủ dự kiến 80 + 1.890 lượt đo, 394 lượt khởi động và xuất `analysis/report.pdf`, bảng CSV cùng biểu đồ tổng hợp trong ZIP. Các bước thủ công bên dưới dành cho chạy từng phần.
+
+### Bước 1. Chọn nguồn và tải repo
 Trong notebook Google Colab (chọn Runtime -> Change runtime type -> **T4 GPU**):
 
 ```bash
@@ -66,9 +71,14 @@ Trong notebook Google Colab (chọn Runtime -> Change runtime type -> **T4 GPU**
 !nvidia-smi
 !nvcc --version
 
-# Clone repo
-!git clone --branch feat/data-benchmark https://github.com/chinhmaiuem/parallel-computing-kmeans.git
+# Nhập nhánh đã tích hợp công cụ đo, ví dụ feat/data-benchmark khi phát triển.
+import subprocess
+branch = input("Nhánh Git cần chạy (main, dev hoặc feat/data-benchmark) ").strip()
+if branch not in {"main", "dev", "feat/data-benchmark"}:
+    raise ValueError("Kiểm tra lại tên nhánh")
+subprocess.run(["git", "clone", "--branch", branch, "https://github.com/chinhmaiuem/parallel-computing-kmeans.git"], check=True)
 %cd parallel-computing-kmeans
+!git rev-parse HEAD
 ```
 
 ### Bước 2: Cài đặt thư viện Python cần thiết
@@ -95,7 +105,7 @@ drive.mount("/content/drive")
 
 ### Bước 6: Chạy Benchmark tự động ($\ge 5$ lần/cấu hình) và Vẽ biểu đồ
 ```bash
-!python3 scripts/run_benchmark.py --task a1 --runs 5 --out results/raw/a1.csv
+!python3 scripts/run_benchmark.py --task a1 --sizes 10000 100000 1000000 10000000 --runs 5 --out results/raw/a1.csv
 !python3 scripts/run_benchmark.py --task a2 --data-dir /content/drive/MyDrive/parallel_project/data --max-iters 300 --runs 5 --out results/raw/a2.csv
 # Chỉ dùng 40 SM khi thiết bị đo là Tesla T4.
 for task in ["a1", "a2"]:

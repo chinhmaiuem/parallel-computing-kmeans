@@ -1,5 +1,11 @@
 # Kiểm chứng công cụ thành viên 3
 
+## Ngày 17/12/2026
+
+- Đồng bộ mã CPU và sơ đồ A2 theo dev `fb45cd8`. Kiểm thử cục bộ trên Windows bằng MSVC C++17 với hàm khởi tạo của TV2. Với dữ liệu 0, 5, 6, 6, 6, 6, 10 và tâm ban đầu 0, 10, giới hạn một vòng cho hai tâm 2,5 và 6,8, nhãn 0, 1, 1, 1, 1, 1, 1 và SSE 22,29.
+- CPU đọc được mẫu 100 × 3 ở cả hai cách khởi tạo. Kiểm thử Python đạt 12/12, gồm kiểm tra SHA-256 và CSV của mẫu, ma trận A1 có 16 cấu hình và A2 sử dụng file đầu vào riêng.
+- Đã chạy thử bước xuất PDF và biểu đồ phiên độc lập trên bản sao dữ liệu thật ngày 13/12. Chưa chạy lại CUDA trên T4 với mã sửa ngày 14/12. Các kiểm tra trên không thay thế phép đo mới.
+
 ## Ngày 13/12/2026
 
 - Hai phiên Colab ở commit `80d2f05` dùng cùng 9 bộ dữ liệu và seed 42. Bản chính 300 vòng có 60 lượt A1 và 1.890 lượt A2. Đối chiếu SHA-256 của các CSV với index trong từng ZIP.

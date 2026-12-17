@@ -16,7 +16,12 @@
 
 > **Ghi chú:** Các thành viên cập nhật đầy đủ Họ tên, MSSV, tài khoản GitHub và ghi nhận lịch sử commit có ý nghĩa trên nhánh riêng trước khi tạo Pull Request vào `dev`.
 
-## Tiến độ thành viên 3 — 2026-12-13
+## Tiến độ thành viên 3 — 2026-12-17
+
+- Đã đồng bộ cách gán nhãn cuối của CPU, bổ sung [dữ liệu mẫu](tests/sample_data/), thêm lựa chọn nhánh và SHA cho Colab, tách quy mô A1/A2 và tự động xuất PDF cùng biểu đồ theo phiên.
+- Số liệu thực nghiệm đã lưu thuộc phiên ngày 13/12. Chưa đo lại trên T4 sau khi đổi CPU và bổ sung A1 ở 10 triệu phần tử.
+
+## Lịch sử tiến độ thành viên 3 — 2026-12-13
 
 - Hoàn thành hai phiên đo trên Tesla T4 với giới hạn 100 và 300 vòng. Dùng [kết quả 300 vòng](results/tv3/) làm bản chính.
 - Phân tích tốc độ, SSE, hội tụ và tốc độ chuẩn hóa theo 40 SM. Đã có [báo cáo thực nghiệm TV3](output/pdf/report.pdf), mã LaTeX và [dàn ý thuyết trình](docs/slides_outline.md).
@@ -30,6 +35,5 @@
   biểu đồ thời gian/SSE và efficiency có định nghĩa tài nguyên tường minh.
 - Bổ sung kiểm thử công cụ, notebook Colab, hướng dẫn tái lập, bản thảo LaTeX
   và dàn ý thuyết trình. Đây chưa phải báo cáo/slide kết quả hoàn chỉnh.
-- Chưa hoàn thành: chạy CUDA thực tế, tích hợp/xác nhận CLI A2, đánh giá đúng đắn
-  với thành viên 1, thu kết quả/biểu đồ thật, hoàn thiện PDF và slide sau thực nghiệm.
+- Tại mốc 04/12, nhóm đang chuẩn bị tích hợp CLI A2 và đo CUDA. Kết quả thực nghiệm được ghi ở mốc 13/12 phía trên.
 - Thành viên cần tự rà soát, hiểu mã và chạy lại trước khi xác nhận đóng góp cuối cùng.
