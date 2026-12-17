@@ -1,5 +1,6 @@
 """Synthetic fixtures test tooling only; never experiment results."""
 import importlib.util
+import hashlib
 from pathlib import Path
 import struct
 import tempfile
@@ -25,6 +26,37 @@ gen, bench, plot = [module(n) for n in ['generate_data', 'run_benchmark', 'plot_
 
 
 class PipelineTests(unittest.TestCase):
+    def test_sample_matches_manifest_and_csv(self):
+        folder = ROOT / 'tests' / 'sample_data'
+        item, = json.loads((folder/'manifest.json').read_bytes())['datasets']
+        path = folder/item['file']
+        raw = path.read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), item['sha256'])
+        self.assertEqual(struct.unpack('<ii', raw[:8]), (100, 3))
+        values = np.frombuffer(raw[8:], dtype='<f4').reshape(100, 3)
+        csv = np.loadtxt(path.with_suffix('.csv'), delimiter=',', skiprows=1, dtype='<f4')
+        np.testing.assert_array_equal(values, csv)
+        np.testing.assert_allclose(values.mean(axis=0), 0, atol=1e-6)
+
+    @patch.object(bench, 'probe', return_value={'fixture': True})
+    def test_a1_sizes_and_a2_plan_do_not_share_inputs(self, _probe):
+        with tempfile.TemporaryDirectory() as tmp:
+            for task, count in [('a1', 16), ('a2', 42)]:
+                out = Path(tmp)/f'{task}.csv'
+                args = ['runner', '--task', task, '--data-dir', str(ROOT/'tests/sample_data'),
+                        '--out', str(out), '--plan-only']
+                with patch('sys.argv', args):
+                    bench.main()
+                meta = json.loads((out.with_suffix('.logs')/'environment.json').read_bytes())
+                cmds = meta['commands']
+                self.assertEqual(len(cmds), count)
+                if task == 'a1':
+                    self.assertEqual({int(c[c.index('--n')+1]) for c in cmds},
+                                     {10_000, 100_000, 1_000_000, 10_000_000})
+                else:
+                    self.assertTrue(all(c[c.index('--input')+1].endswith('customers_n100_d3.bin')
+                                        for c in cmds))
+
     def test_binary_contract_and_reproducibility(self):
         x, _, _ = gen.generate(101, 3, 4, 42)
         np.testing.assert_array_equal(x, gen.generate(101, 3, 4, 42)[0])

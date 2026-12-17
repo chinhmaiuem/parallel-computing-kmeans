@@ -83,6 +83,7 @@ void test_final_labels_after_iteration_limit() {
     }
     require(initial == expected_initial, "Chua tim thay seed cho cap tam 0, 10");
 
+    compare_with_cpu(ds, cfg);
     const KMeansResult gpu = run_kmeans_cuda_atomic(ds, cfg);
     require(gpu.iters == 1, "Vuot max_iters");
     require(gpu.centroids == std::vector<float>{2.5f, 6.8f}, "Sai tam sau mot vong Lloyd");

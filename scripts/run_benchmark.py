@@ -92,7 +92,7 @@ def main():
     p.add_argument('--task', choices=['a1', 'a2'], default='a2')
     p.add_argument('--executable', type=Path)
     p.add_argument('--data-dir', type=Path, default=Path('data'))
-    p.add_argument('--sizes', type=int, nargs='+', default=[10000, 100000, 1000000])
+    p.add_argument('--sizes', type=int, nargs='+', help='A1 vector lengths. A2 uses .bin headers.')
     p.add_argument('--clusters', type=int, nargs='+', default=[4, 8, 16])
     p.add_argument('--inits', nargs='+', choices=['random', 'kmeans++'], default=['random', 'kmeans++'])
     p.add_argument('--blocks', type=int, nargs='+', default=[128, 256, 512])
@@ -105,6 +105,10 @@ def main():
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--plan-only', action='store_true', help='Write commands only; no result CSV')
     a = p.parse_args()
+    if a.task == 'a2' and a.sizes is not None:
+        p.error('For A2, set --sizes in generate_data.py and select --data-dir here')
+    if a.sizes is None:
+        a.sizes = [10000, 100000, 1000000, 10000000] if a.task == 'a1' else []
     if a.runs < 5 or a.warmups < 0 or not 0 < a.timeout < float('inf') or a.max_iters < 1 or not 0 < a.tol < float('inf'):
         p.error('Require runs >= 5, warmups >= 0, positive timeout/max-iters/tol')
     if any(n <= 0 for n in a.sizes + a.clusters) or any(b < 32 or b > 1024 or b & (b - 1) for b in a.blocks):

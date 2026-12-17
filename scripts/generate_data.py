@@ -39,6 +39,7 @@ def main():
     p.add_argument('--dims', type=int, nargs='+', default=[3, 8, 16])
     p.add_argument('--clusters', type=int, default=8)
     p.add_argument('--seed', type=int, default=42)
+    p.add_argument('--csv', action='store_true', help='Also write readable CSV for small examples')
     a = p.parse_args()
     a.output_dir.mkdir(parents=True, exist_ok=True)
     manifest = {'seed': a.seed, 'distribution': 'synthetic lognormal mixture, z-score', 'datasets': []}
@@ -47,6 +48,10 @@ def main():
             data, mean, scale = generate(n, d, a.clusters, a.seed)
             path = a.output_dir / f'customers_n{n}_d{d}.bin'
             write_bin(path, data)
+            if a.csv:
+                header = ','.join(f'x{i+1}' for i in range(d))
+                np.savetxt(path.with_suffix('.csv'), data, fmt='%.9g', delimiter=',',
+                           header=header, comments='', encoding='utf-8')
             manifest['datasets'].append(dict(file=path.name, N=n, D=d, clusters=a.clusters,
                 sha256=hashlib.sha256(path.read_bytes()).hexdigest(), mean=mean.tolist(), scale=scale.tolist()))
     (a.output_dir / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
