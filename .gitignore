@@ -11,6 +11,7 @@ build/
 *.bin
 data/
 !tests/sample_data/
+!tests/sample_data/*.bin
 
 # Python cache & môi trường ảo
 __pycache__/
