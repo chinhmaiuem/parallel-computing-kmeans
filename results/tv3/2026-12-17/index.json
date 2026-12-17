@@ -1,0 +1,31 @@
+{
+  "mode": "day_du",
+  "commit": "22fbca6bf09d41316407ab456911054d126ec365",
+  "sample_only": false,
+  "rows": {
+    "a1": 80,
+    "a2": 1890
+  },
+  "configurations": {
+    "a1": 16,
+    "a2": 378
+  },
+  "review_groups": 0,
+  "efficiency_requested": true,
+  "analysis_sha256": {
+    "a1_gpu.csv": "5b23fd31ca20bd0124f4fd1e0734806bf9bc3c9eb745705c82c8fcce6cae51ba",
+    "a1_scaling.png": "73871aaf6bc21c739596faaaad66796144b1460f88e3dba96d472a163af75b40",
+    "a2_gpu.csv": "28c735889ef33b958e65cdb2712bc53f04cdedbb6b943096b7198652383660a7",
+    "a2_scaling.png": "adc706ee00eeb07db7a496d636238dae529f059f0726d3ba27998ae4617b3998",
+    "initialization.csv": "38299bdd87c6b44206f6400078405fd88ad48e4d6894f81ea8dc2d9b93f99813",
+    "initialization.png": "1ea99ea5d33da569a2cfe0fc430bfe7e3070ac76537e0bcdfed60432eff03509",
+    "report.pdf": "7726a4737bb23892cf9cdb28ebe300b26b90b3023283857f1e8dbcbbd720cd51",
+    "wall_by_size.csv": "402e4d581697dc38705a7be48c21532f878d63e84d6b2d6e565b3062c52ef661"
+  },
+  "files_sha256": {
+    "a1.csv": "f7fca3beb26452f969825dce89afd44661ea95acf42cbc0e5e612b32cdcd6338",
+    "a2.csv": "9825bbd9c7a4f096647f9548f22390ba11d6d488341e94a601db4b530ffdb674",
+    "a2_quality.csv": "8a5b28c664c4deba59478b2267655e195edb92f5b2827b828e5ade2637a4c0ca",
+    "a2_review.csv": "e481dece5db3871c35855d20cd2b52a7ca2603ea0ac91257f879d990c72fec0a"
+  }
+}

@@ -2,5 +2,6 @@
 * text=auto
 results/tv3/** text eol=lf
 results/tv3/**/*.png binary
+results/tv3/**/*.pdf binary
 tests/sample_data/*.bin binary
 tests/sample_data/*.csv text eol=lf

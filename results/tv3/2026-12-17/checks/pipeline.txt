@@ -1,0 +1,23 @@
+test_a1_sizes_and_a2_plan_do_not_share_inputs (test_data_pipeline.PipelineTests.test_a1_sizes_and_a2_plan_do_not_share_inputs) ... Planned 16 configurations; no measurements produced. See /tmp/tmp6nzrbui7/a1.logs
+Planned 42 configurations; no measurements produced. See /tmp/tmp6nzrbui7/a2.logs
+ok
+test_a2_iteration_cap_in_planned_commands (test_data_pipeline.PipelineTests.test_a2_iteration_cap_in_planned_commands) ... Planned 42 configurations; no measurements produced. See /tmp/tmpr369j0d6/plan-300.logs
+Planned 42 configurations; no measurements produced. See /tmp/tmpr369j0d6/plan-100.logs
+ok
+test_a2_matrix_and_cli (test_data_pipeline.PipelineTests.test_a2_matrix_and_cli) ... ok
+test_bad_data (test_data_pipeline.PipelineTests.test_bad_data) ... ok
+test_binary_contract_and_reproducibility (test_data_pipeline.PipelineTests.test_binary_contract_and_reproducibility) ... ok
+test_csv_contract (test_data_pipeline.PipelineTests.test_csv_contract) ... ok
+test_missing_runs_duplicates_and_baseline (test_data_pipeline.PipelineTests.test_missing_runs_duplicates_and_baseline) ... ok
+test_runner_warmup_and_failure_provenance (test_data_pipeline.PipelineTests.test_runner_warmup_and_failure_provenance) ... 1/2: {'algo': 'cpu', 'N': 10, 'block_size': 1}
+2/2: {'algo': 'cuda', 'N': 10, 'block_size': 128}
+ok
+test_sample_matches_manifest_and_csv (test_data_pipeline.PipelineTests.test_sample_matches_manifest_and_csv) ... ok
+test_speedup_per_sm_preserves_values_above_one (test_data_pipeline.PipelineTests.test_speedup_per_sm_preserves_values_above_one) ... ok
+test_statistics_and_speedup (test_data_pipeline.PipelineTests.test_statistics_and_speedup) ... ok
+test_zero_time_not_infinite (test_data_pipeline.PipelineTests.test_zero_time_not_infinite) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.277s
+
+OK
