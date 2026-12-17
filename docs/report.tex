@@ -18,7 +18,7 @@
 \newcommand{\sub}[1]{\par\vspace{5pt}{\color{sea}\large\bfseries #1\par}\nopagebreak}
 \newcommand{\note}[1]{\par{\small\color{muted}#1\par}}
 \newcommand{\foot}{\vfill{\color{muted}\hrule}\vspace{5pt}
-{\small\color{muted}Chủ đề 6 \quad / \quad Thực nghiệm TV3 \quad / \quad 13.12.2026 \hfill \thepage\quad/\quad 4\par}}
+{\small\color{muted}Chủ đề 6 \quad / \quad Thực nghiệm TV3 \quad / \quad 13.12.2026 \hfill \thepage\quad/\quad 6\par}}
 \newcommand{\plot}[1]{\par\noindent\includegraphics[width=\linewidth]{../results/tv3/analysis/#1.png}\par}
 \begin{document}
 \color{ink}
@@ -53,6 +53,8 @@ A2 · K-means & 378 & 378 & 1.890\\
 \sub{Môi trường ghi nhận trên Google Colab}
 Intel Xeon 2,00 GHz, 1 lõi và 2 CPU logic theo máy ảo, RAM 12 GiB. Tesla T4 có 15.360 MiB bộ nhớ hiển thị, driver 580.82.07. Linux 6.6.159+, g++ 13.3.0, nvcc 13.0.88, C++17, \texttt{-O3 -arch=sm\_75 --use\_fast\_math}.
 \note{Python 3.13.18, NumPy 2.4.6, pandas 2.2.3, Matplotlib 3.10.0 và scikit-learn 1.6.1.}
+\sub{Phạm vi kết quả}
+Hai phiên đo dùng mã nguồn \texttt{80d2f05} ngày 13/12/2026. Ngày 14/12, nhóm bổ sung bước gán nhãn cuối trên CPU trong \texttt{5840d73}. Các số liệu dưới đây mô tả phiên bản đã đo. Cần đo lại A2 để kết luận về tốc độ của bản sửa.
 \foot\newpage
 \head{02 \quad THỜI GIAN}{Chi phí ngoài phần tính toán}
 Với từng cấu hình, lấy trung vị 5 lần đo. Tăng tốc $S$ bằng trung vị thời gian CPU chia trung vị thời gian GPU trên cùng dữ liệu và cùng phạm vi đo. $S>1$ nghĩa là GPU nhanh hơn. Các bảng dưới đây dùng dấu phẩy thập phân.
@@ -144,6 +146,63 @@ K-means++ & $100\to269$ & 310.866,750 & 310.725,481 & 0,045444\%\\
 Mức giảm SSE nhỏ nhưng số vòng tăng đáng kể. Ở mức 100, CPU có thể giữ nhãn ngay trước cập nhật tâm cuối, còn GPU gán lại nhãn. Vì vậy mức giảm trên phản ánh SSE do chương trình xuất ra. Với mức 300, sai lệch SSE tương đối lớn nhất giữa CPU và GPU là $2{,}60\times10^{-9}$ (làm tròn).
 
 \textbf{Kết luận.} Dùng giới hạn 300 cho bảng chính. Cả 54 nhóm đều hội tụ sau 6 đến 269 vòng với seed 42. Kết quả này không bảo đảm các seed khác hoặc dữ liệu khách hàng thực cũng hội tụ trong 300 vòng.
+
+\sub{Kiểm tra tính nhất quán giữa CPU và GPU}
+Hai phiên bản CUDA gán lại nhãn theo tâm cuối. CPU ở phiên bản đã đo tính SSE với nhãn có trước lần cập nhật tâm cuối. Ví dụ, với các điểm $0,5,6,6,6,6,10$, hai tâm đầu $0,10$ và giới hạn một vòng, các tâm mới là $2{,}5$ và $6{,}8$. Điểm 5 đổi cụm khi gán lại. SSE giảm từ 25,30 xuống 22,29 dù hai tâm giữ nguyên.
+
+Ở bản sửa ngày 14/12, CPU cũng gán lại nhãn trong thời gian tính toán. Khi đánh giá lại, cần lấy thời gian CPU mới làm mốc cho cả Speedup và $E_{\mathrm{SM}}$. Giữ riêng cặp phiên cũ khi so sánh hai giới hạn vòng lặp để tránh trộn ảnh hưởng của thay đổi mã nguồn.
+\foot\newpage
+\head{05 \quad QUY MÔ DỮ LIỆU}{Khi nào chạy GPU có lợi?}
+Nếu chương trình chỉ chạy một lần, thời gian chờ của người dùng gần với Wall hơn với thời gian kernel. Với 10 nghìn điểm, cả 108 cấu hình GPU của A2 đều mất nhiều thời gian hơn CPU khi tính cả tiến trình. Với 1 triệu điểm, cả 108 cấu hình đều nhanh hơn.
+\plot{runtime}
+\note{Hình 3. Trục đứng dùng thang logarit. Đường ngang tại 1 cho biết hai bản nhanh bằng nhau. Trên đường này GPU nhanh hơn. Hai đồ thị dùng các phạm vi đo khác nhau.}
+
+\sub{A2 · Tăng tốc khi tính toàn bộ tiến trình}
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Số điểm & Atomic & Shared & Số cấu hình GPU nhanh hơn CPU\\
+\midrule
+10.000 & 0,108 & 0,107 & 0/108\\
+100.000 & 1,211 & 1,276 & 54/108\\
+1.000.000 & 4,722 & 5,178 & 108/108\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{Mỗi giá trị Atomic hoặc Shared là trung vị của 54 tỷ số Wall CPU/GPU. Mỗi tỷ số dùng hai trung vị của 5 lượt đo.}
+
+Ngay tại 100 nghìn điểm, kết quả còn phụ thuộc $D$, $K$, cách khởi tạo và block. Ba quy mô trên chưa đủ để xác định một ngưỡng chuyển sang GPU cho mọi cấu hình.
+\sub{Chi phí từng pha trên 1 triệu điểm}
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Phiên bản & Đọc dữ liệu & Khởi tạo & CPU sang GPU & Tính toán & GPU về CPU\\
+\midrule
+CPU & 22,93 & 78,71 & 0,00 & 1.726,83 & 0,00\\
+Atomic & 26,26 & 113,60 & 7,38 & 87,58 & 1,42\\
+Shared & 23,44 & 69,75 & 7,19 & 77,71 & 1,21\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\note{Đơn vị ms, cùng ví dụ ở trang 2. Mỗi ô là trung vị độc lập, vì thế tổng từng dòng có thể lệch so với trung vị của Total.}
+Khởi tạo và truyền dữ liệu chiếm phần đáng kể sau khi tăng tốc tính toán. Mỗi lần đo chạy ở một tiến trình mới. Ứng dụng giữ sẵn ngữ cảnh GPU cần được đo riêng.
+\foot\newpage
+\head{06 \quad KHỞI TẠO VÀ KẾT LUẬN}{K-means++ có luôn tốt hơn Random?}
+Trên 27 cặp có cùng $N$, $D$ và $K$, K-means++ đạt SSE thấp hơn ở 16 cặp, bằng nhau ở 2 cặp và cao hơn ở 9 cặp. K-means++ cần ít vòng hơn trong 15 cặp, nhưng chỉ rút ngắn tổng thời gian ở 13 cặp.
+\plot{initialization}
+\note{Hình 4. Số cặp theo từng chỉ tiêu trên CPU. Mỗi hàng có 27 cặp. Dùng một bản CPU cho mỗi tổ hợp để tránh đếm lặp lại cùng bài toán theo số cấu hình CUDA.}
+
+\sub{Chi phí chọn tâm ban đầu}
+Random chọn các điểm khác nhau làm tâm ban đầu. K-means++ ưu tiên điểm cách xa những tâm đã chọn theo bình phương khoảng cách. Bước tính trọng số này tốn thêm thời gian. Trong cả 27 cặp, CPU khởi tạo bằng Random nhanh hơn.
+
+Ví dụ, với 1 triệu điểm, $D=3$ và $K=16$, Random hội tụ sau 175 vòng và có SSE thấp hơn K-means++ ở vòng 269. Với dữ liệu này, ưu tiên các điểm cách xa nhau lúc khởi tạo chưa bảo đảm nghiệm cuối tốt hơn.
+
+\sub{Kết luận cho phạm vi thực nghiệm}
+\textbf{A1.} Với 128 luồng/block, GPU vượt CPU về tốc độ tính toán từ mức 100 nghìn phần tử trong ba quy mô đã thử. Cả ba mức đều có tổng thời gian năm pha cao hơn CPU.
+
+\textbf{A2.} Với nhu cầu chạy một lần trên 1 triệu điểm, cả hai bản CUDA đều có lợi thế. Shared có trung vị tăng tốc cao hơn trên toàn bộ ma trận. Khi dùng 16 cụm, nên thử cả Atomic vì thứ tự này có thể đảo chiều.
+
+\textbf{Giới hạn.} Năm lượt cùng seed đánh giá dao động thời gian. Để so sánh độ ổn định của nghiệm cần lặp với nhiều seed. Dữ liệu tổng hợp không cho phép suy ra đặc điểm kinh doanh của khách hàng thật.
 
 \sub{Nguồn và tái lập}
 \note{Hai phiên Colab ngày 13/12/2026 lúc 08:04:59 và 08:37:20 UTC, commit \texttt{80d2f05}. Dữ liệu trong \texttt{results/tv3/100} và \texttt{results/tv3/300}. Tái lập bảng và hình bằng \texttt{python scripts/report\_tv3.py}. Xem thêm \texttt{docs/benchmark.md}.}
