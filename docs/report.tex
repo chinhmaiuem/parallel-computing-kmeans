@@ -1,211 +1,305 @@
-% Build from repository root with tectonic -o output/pdf docs/report.tex.
+% From the repository root: tectonic --outdir output/pdf docs/report.tex
 \documentclass[11pt,a4paper]{article}
 \usepackage{fontspec,geometry,graphicx,booktabs,xcolor,hyperref}
-\geometry{top=1.8cm,bottom=2.0cm,left=2cm,right=2cm}
+\geometry{top=1.8cm,bottom=1.9cm,left=2cm,right=2cm}
 \IfFontExistsTF{Arial}{\setmainfont{Arial}}{\setmainfont{DejaVu Sans}}
 \definecolor{ink}{HTML}{17324D}
 \definecolor{sea}{HTML}{006F64}
 \definecolor{muted}{HTML}{415870}
+\definecolor{mist}{HTML}{E9F4F2}
 \hypersetup{colorlinks=true,urlcolor=sea,pdftitle={Tích vô hướng và K-means song song trên Tesla T4}}
 \pagestyle{empty}
 \setlength\parindent{0pt}
-\setlength\parskip{6pt}
-\renewcommand{\arraystretch}{1.17}
+\setlength\parskip{8pt}
+\linespread{1.12}
+\setlength\tabcolsep{4pt}
+\renewcommand{\arraystretch}{1.22}
 \raggedright
 \newcommand{\head}[2]{{\color{sea}\small\bfseries LẬP TRÌNH TÍNH TOÁN SONG SONG \hfill #1\par}
-{\color{sea}\hrule height 1pt}\vspace{12pt}
-{\color{ink}\fontsize{21}{25}\selectfont\bfseries #2\par}\vspace{3pt}}
-\newcommand{\sub}[1]{\par\vspace{5pt}{\color{sea}\large\bfseries #1\par}\nopagebreak}
+{\color{sea}\hrule height 1pt}\vspace{13pt}
+{\color{ink}\fontsize{21}{25}\selectfont\bfseries #2\par}\vspace{4pt}}
+\newcommand{\sub}[1]{\par\vspace{6pt}{\color{sea}\large\bfseries #1\par}\nopagebreak}
 \newcommand{\note}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\take}[1]{\par\vspace{4pt}\begingroup\setlength\fboxsep{10pt}
+\colorbox{mist}{\parbox{\dimexpr\linewidth-20pt\relax}{\raggedright\color{sea}#1}}\par\endgroup}
 \newcommand{\foot}{\vfill{\color{muted}\hrule}\vspace{5pt}
-{\small\color{muted}Chủ đề 6 \quad / \quad Thực nghiệm TV3 \quad / \quad 13.12.2026 \hfill \thepage\quad/\quad 6\par}}
-\newcommand{\plot}[1]{\par\noindent\includegraphics[width=\linewidth]{../results/tv3/analysis/#1.png}\par}
+{\small\color{muted}Chủ đề 6 \quad / \quad Tesla T4 \quad / \quad 17.12.2026 \hfill \thepage\quad/\quad 15\par}}
+\newcommand{\sumop}{\mathop{\mbox{\large ∑}}}
+\newcommand{\next}{\foot\newpage}
+\newcommand{\plot}[1]{\par\includegraphics[width=\linewidth]{../results/tv3/2026-12-17/report/#1.png}\par}
+\newcommand{\tab}[2]{\par\vspace{3pt}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule #2\bottomrule\end{tabular*}\par\vspace{2pt}}
 \begin{document}
 \color{ink}
-\head{01 \quad PHƯƠNG PHÁP}{Tích vô hướng và K-means trên Tesla T4}
-\textbf{Mục tiêu.} Đo lợi ích của CUDA khi tính tích vô hướng (A1) và phân cụm dữ liệu hành vi khách hàng tổng hợp (A2). Với A2, nhóm so sánh hai cách cộng dồn dữ liệu khi nhiều điểm cùng thuộc một cụm.
+{\color{sea}\small\bfseries LẬP TRÌNH TÍNH TOÁN SONG SONG \hfill BÁO CÁO ĐỒ ÁN\par}
+{\color{sea}\hrule height 1pt}
+\vspace{29pt}
+{\color{sea}\large\bfseries A1 \quad / \quad A2 \quad CHỦ ĐỀ 6\par}
+{\fontsize{31}{36}\selectfont\bfseries Tích vô hướng và K-means\\ song song trên Tesla T4\par}
+\vspace{8pt}
+{\large So sánh CPU tuần tự với CUDA trên dữ liệu tổng hợp mô phỏng hành vi khách hàng.\par}
+\vspace{12pt}
+\take{\textbf{Kết quả chính.} Với một triệu điểm, cả 108 cấu hình GPU của K-means hoàn thành nhanh hơn CPU khi tính cả tiến trình. Với mười nghìn điểm, CPU nhanh hơn ở cả 108 phép so sánh.}
+\sub{Thời gian nào quyết định lợi ích của GPU?}
+Bảng dưới dùng trung vị của 162 tỷ số CPU/GPU cho mỗi phương án A2. Giá trị lớn hơn 1 nghĩa là GPU nhanh hơn ở phạm vi tương ứng.
+\tab{lrrr}{Phương án A2 & Tính toán & Tổng 5 pha & Cả tiến trình\\\midrule
+Atomic & 13,30$\times$ & 8,79$\times$ & 0,892$\times$\\
+Shared & 16,78$\times$ & 10,52$\times$ & 0,898$\times$\\}
+A1 đạt mức tăng tốc tính toán cao nhất 32,26 lần với 10 triệu phần tử. Khi tính cả khởi tạo và truyền dữ liệu, cùng cấu hình đó gần ngang CPU.
+\sub{Phạm vi và bố cục}
+\textbf{02--04}\quad Thiết kế PCAM, dữ liệu và thuật toán CUDA.\\
+\textbf{05--07}\quad Môi trường, phương pháp đo và kiểm thử.\\
+\textbf{08--12}\quad Kết quả A1, A2, ảnh hưởng của tham số và hiệu suất.\\
+\textbf{13--15}\quad Khởi tạo, hội tụ, kết luận và hướng dẫn tái lập.
+\note{Phiên chính ngày 17/12/2026, mã nguồn \texttt{22fbca6}. Nhóm đo 394 cấu hình, mỗi cấu hình có 5 lượt sau một lượt khởi động. Hai phiên ngày 13/12 chỉ dùng để so sánh giới hạn vòng lặp.}
+\next
+\head{02 \quad THIẾT KẾ}{Phân rã hai bài toán theo PCAM}
+A1 tính một số vô hướng từ hai vector. A2 tìm $K$ tâm đại diện cho $N$ điểm trong không gian $D$ chiều. Cả hai bài đều có nhiều phép tính độc lập trước khi phải gộp kết quả. PCAM giúp xác định chỗ cần giao tiếp và đồng bộ.
+\sub{P \quad Phân chia công việc}
+\textbf{A1.} Với $z=\sumop_{i=1}^{N}a_i b_i$, mỗi luồng có thể tính một phần của tổng. CPU duyệt hai vector theo thứ tự chỉ số, dùng biến tích lũy kiểu double. GPU chia các cặp phần tử cho nhiều luồng.
 
-\textbf{Kết quả chính.} Ở bài K-means, GPU dùng bộ nhớ chia sẻ đạt mức tăng tốc trung vị 17,68 lần khi đo tính toán và 10,96 lần khi cộng cả năm pha. Với giới hạn 300 vòng, tất cả 54 nhóm đều hội tụ. Ở bài tích vô hướng, chi phí chuyển dữ liệu có thể xóa hết lợi ích tăng tốc của kernel.
+\textbf{A2.} Trong một vòng Lloyd, các điểm dùng chung bộ tâm hiện tại. Với mỗi điểm, một luồng duyệt $K$ tâm và so sánh các khoảng cách bình phương. Khi đã có tổng tọa độ và số điểm của từng cụm, có thể cập nhật $KD$ tọa độ tâm độc lập.
+\sub{C \quad Giao tiếp}
+A1 chỉ cần chuyển tổng cục bộ về CPU. A2 cần chia sẻ các tổng và bộ đếm vì nhiều luồng có thể chọn cùng một cụm. CUDA hoàn tất bước cộng dồn trước khi kernel cập nhật tâm đọc kết quả. Mỗi vòng, CPU nhận tổng độ dịch chuyển bình phương để xét dừng.
+\sub{A \quad Gộp công việc}
+A1 cộng nhiều tích trong thanh ghi, sau đó giảm số tổng theo cây trong bộ nhớ chia sẻ. A2 so sánh hai cách gộp. Atomic cập nhật thẳng tổng toàn cục. Shared tạo một bộ tổng cho mỗi block, sau đó gộp lên bộ nhớ toàn cục.
+\sub{M \quad Ánh xạ lên Tesla T4}
+Cả hai bài dùng lưới một chiều. Luồng bắt đầu từ chỉ số toàn cục của nó rồi tăng chỉ số theo tổng số luồng trong lưới. Nhóm khảo sát 128, 256 và 512 luồng mỗi block. CPU đảm nhiệm phần điều khiển và đối chiếu kết quả.
+\take{\textbf{Câu hỏi thực nghiệm.} Khi số chiều và số cụm tăng, việc giảm cập nhật toàn cục có còn bù được chi phí tạo và gộp các tổng trong từng block? Các trang 10--11 kiểm tra câu hỏi này trên 162 cặp cấu hình.}
+\note{Thiết kế chi tiết và sơ đồ nằm trong \texttt{docs/pcam\_design.md} và \texttt{docs/diagrams/}. Ma trận thực sự đã chạy lấy từ \texttt{session.json} của phiên chính.}
+\next
+\head{03 \quad DỮ LIỆU VÀ MÔ HÌNH}{Từ đặc trưng tổng hợp đến tâm cụm}
+\sub{Đầu vào của hai bài}
+\textbf{A1.} Chương trình dùng bộ sinh MT19937 với seed 42 để tạo hai vector float32, lấy mẫu đều trong khoảng từ $-1$ đến $1$. CPU và CUDA dùng cùng quy mô và seed. Các lần chạy độc lập đều tính thời gian sinh vector vào pha khởi tạo.
 
-\sub{Thiết kế song song theo PCAM}
-\textbf{Phân chia.} A1 giao các cặp phần tử cho luồng GPU. A2 giao từng điểm cho một luồng để tìm tâm gần nhất theo bình phương khoảng cách Euclid. Mỗi luồng duyệt $K$ tâm, mỗi tâm có $D$ tọa độ.
-
-\textbf{Giao tiếp.} A1 cộng các tích trong từng block theo cây. A2 cần đồng bộ khi nhiều luồng cùng cộng vào tổng tọa độ và số điểm của một cụm. Bản Atomic dùng atomicAdd trực tiếp trên bộ nhớ toàn cục.
-
-\textbf{Tích tụ.} Bản Shared gom tổng cục bộ trong bộ nhớ chia sẻ, đồng bộ trong block rồi cộng kết quả ra bộ nhớ toàn cục. A1 chỉ chuyển các tổng từng block về CPU để cộng lần cuối.
-
-\textbf{Ánh xạ.} GPU xử lý các điểm và cập nhật $K\times D$ tọa độ tâm. CPU khởi tạo tâm, kiểm tra điều kiện dừng và đánh giá SSE. Vòng lặp sau sử dụng tâm vừa cập nhật.
-
-\sub{Thiết kế thực nghiệm}
-Dữ liệu A2 gồm 9 ma trận với $N$ bằng 10 nghìn, 100 nghìn hoặc 1 triệu và $D$ bằng 3, 8 hoặc 16. Bộ sinh dùng hỗn hợp lognormal gồm 8 cụm, chuẩn hóa z-score theo cột rồi lưu float32. K-means chỉ nhận đặc trưng, không nhận nhãn gốc.
-
-Mỗi ma trận có 3 giá trị $K$ (4, 8, 16) và 2 cách khởi tạo (Random, K-means++). Mỗi nhóm gồm 1 CPU tuần tự và 2 bản CUDA, mỗi bản thử 128, 256 và 512 luồng/block. Cả hai bài dùng seed 42. Mỗi cấu hình có 1 lượt khởi động riêng và 5 lượt đo.
-\begin{center}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-Bài toán & Cấu hình & Khởi động & Lượt đo chính \\
-\midrule
-A1 · Tích vô hướng & 12 & 12 & 60\\
-A2 · K-means & 378 & 378 & 1.890\\
-\bottomrule
-\end{tabular*}
-\end{center}
-\sub{Môi trường ghi nhận trên Google Colab}
-Intel Xeon 2,00 GHz, 1 lõi và 2 CPU logic theo máy ảo, RAM 12 GiB. Tesla T4 có 15.360 MiB bộ nhớ hiển thị, driver 580.82.07. Linux 6.6.159+, g++ 13.3.0, nvcc 13.0.88, C++17, \texttt{-O3 -arch=sm\_75 --use\_fast\_math}.
-\note{Python 3.13.18, NumPy 2.4.6, pandas 2.2.3, Matplotlib 3.10.0 và scikit-learn 1.6.1.}
-\sub{Phạm vi kết quả}
-Hai phiên đo dùng mã nguồn \texttt{80d2f05} ngày 13/12/2026. Ngày 14/12, nhóm bổ sung bước gán nhãn cuối trên CPU trong \texttt{5840d73}. Các số liệu dưới đây mô tả phiên bản đã đo. Cần đo lại A2 để kết luận về tốc độ của bản sửa.
-\foot\newpage
-\head{02 \quad THỜI GIAN}{Chi phí ngoài phần tính toán}
-Với từng cấu hình, lấy trung vị 5 lần đo. Tăng tốc $S$ bằng trung vị thời gian CPU chia trung vị thời gian GPU trên cùng dữ liệu và cùng phạm vi đo. $S>1$ nghĩa là GPU nhanh hơn. Các bảng dưới đây dùng dấu phẩy thập phân.
-
-\textbf{Ba phạm vi.} Compute chỉ tính phần tính toán được đo. Total cộng I/O, khởi tạo, truyền đến GPU, tính toán và truyền về CPU. Wall đo toàn bộ tiến trình, bao gồm cả chi phí khởi động và kiểm chứng. Mỗi lượt đo khởi chạy một tiến trình mới.
-
-\sub{A1 · Chi phí truyền dữ liệu có thể lấn át lợi ích từ GPU}
-\begin{center}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
-\toprule
-$N$ & CPU (ms) & GPU (ms) & $S$ tính toán & $S$ tổng & $S/40$\\
-\midrule
-10.000    & 0,0126 & 0,0932 & 0,14 & 0,43 & 0,0034\\
-100.000   & 0,1971 & 0,1331 & 1,48 & 0,83 & 0,0370\\
-1.000.000 & 1,5222 & 0,1362 & 11,18 & 0,90 & 0,2794\\
-\bottomrule
-\end{tabular*}
-\end{center}
-\note{Cố định 128 luồng/block. Hai cột thời gian chỉ đo phần tính toán. Sai số tuyệt đối lớn nhất trên toàn bộ A1 là $5{,}684\times 10^{-12}$.}
-
-Với 1 triệu phần tử, chuyển dữ liệu vào GPU mất 2,0081 ms, lâu hơn cả phần tính trên CPU. Tổng 5 pha của GPU là 16,4431 ms so với 14,8011 ms trên CPU. Phép cộng cuối trên máy chủ nằm ngoài thời gian kernel.
-
-\sub{A2 · Một cấu hình cho thấy tác động của khởi tạo}
-Xét 1 triệu điểm, $D=8$, $K=8$, K-means++, 128 luồng/block. Cả ba phiên bản dừng sau 21 vòng. Bảng ghi thời gian theo mili giây.
-\begin{center}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
-\toprule
-Phiên bản & Compute & Total & Min--max của Total & IQR & Wall\\
-\midrule
-CPU & 1.726,83 & 1.828,06 & 1.804,94--2.322,66 & 20,98 & 1.840,42\\
-Atomic & 87,58 & 235,90 & 220,17--260,41 & 28,81 & 542,82\\
-Shared & 77,71 & 180,13 & 177,08--190,20 & 3,63 & 442,78\\
-\bottomrule
-\end{tabular*}
-\end{center}
-\note{Compute, Total và Wall là trung vị. IQR của Total bằng phân vị 75\% trừ phân vị 25\%.}
-
-Shared nhanh hơn CPU 22,22 lần ở phần tính toán. Khi cộng cả 5 pha, mức tăng tốc còn 10,15 lần. Riêng khởi tạo của Shared mất 69,75 ms, gần bằng 77,71 ms tính toán. Nếu tính toàn bộ tiến trình thì mức tăng tốc chỉ còn 4,16 lần.
-
-Trên 324 cấu hình GPU của A2, cả 324 đều nhanh hơn CPU theo Total. Khi xét Wall, chỉ 162 cấu hình nhanh hơn. Ứng dụng chạy một lần cần cân nhắc chi phí khởi động.
-\foot\newpage
-\head{03 \quad HIỆU NĂNG A2}{Shared có lợi thế ở nhiều cấu hình}
-Shared cho thời gian tổng thấp hơn Atomic ở \textbf{94 trên 162} cặp cùng dữ liệu, cách khởi tạo, $K$ và kích thước block. Lợi thế thay đổi theo số cụm.
-\plot{scaling}
-\note{Hình 1. Trung vị của 54 tỷ số trên mỗi cột. Mỗi tỷ số ghép một cấu hình GPU với CPU tương ứng. Cột bên phải dùng tốc độ tính toán chuẩn hóa theo 40 SM.}
-\begin{center}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-Phiên bản & $S$ tính toán & $S$ tổng & $S$ tính toán cao nhất & $E_{\mathrm{SM}}$\\
-\midrule
-Atomic & 12,31 & 8,71 & 46,57 & 0,3078\\
-Shared & 17,68 & 10,96 & 46,16 & 0,4420\\
-\bottomrule
-\end{tabular*}
-\end{center}
-\note{Mỗi dòng tổng hợp 162 cấu hình GPU bằng trung vị, ngoại trừ cột cao nhất.}
-
-\sub{Quy ước tính Efficiency}
-Theo quy ước của báo cáo, $p=40$ là số bộ đa xử lý luồng (SM) vật lý trên Tesla T4. Với mỗi cấu hình GPU,
+\textbf{A2.} Mỗi dòng mô phỏng một khách hàng. Bộ sinh tạo 8 tâm ẩn trong khoảng $[-2,2]$ theo từng chiều, chọn đều một tâm cho mỗi dòng rồi cộng nhiễu chuẩn có độ lệch chuẩn 0,35. Hàm mũ biến dữ liệu thành đặc trưng dương, lệch phải. Sau đó nhóm chuẩn hóa từng cột theo z-score.
 \[
- E_{\mathrm{SM}}=\frac{S_{\mathrm{compute}}}{40}
- =\frac{\mathrm{median}(T_{\mathrm{CPU,compute}})}
- {40\,\mathrm{median}(T_{\mathrm{GPU,compute}})}.
+x'_{id}=(x_{id}-\overline{x}_d)/\sigma_d
 \]
-Cả ba kích thước block đều chạy trên cùng thiết bị. Số luồng/block không thay đổi số SM. Đường cơ sở là CPU tuần tự, vì thế $E_{\mathrm{SM}}$ có thể vượt 1, như ở 6 trong 324 cấu hình. Chỉ số này không đo mức sử dụng GPU. Để đánh giá hiệu suất mở rộng theo số SM cần đo thêm cùng bài trên một SM và trên nhiều SM.
+Khi độ lệch chuẩn bằng 0, bộ sinh dùng mẫu số 1. Tệp nhị phân bắt đầu bằng hai số nguyên 32 bit $N,D$, sau đó là $ND$ số float32 theo từng hàng, theo thứ tự byte little-endian. K-means chỉ đọc ma trận đặc trưng.
+\sub{Hàm mục tiêu và hai bước Lloyd}
+Với tâm $\mu_k$ và nhãn $c(i)$, tổng bình phương sai số trong cụm là
+\[
+\mathrm{SSE}=\sumop_{i=1}^N \|x_i-\mu_{c(i)}\|_2^2 .
+\]
+\textbf{Gán cụm.} Chọn tâm có khoảng cách Euclid bình phương nhỏ nhất. Nếu khoảng cách bằng nhau, chương trình giữ tâm có chỉ số nhỏ hơn.
 
-\sub{Ảnh hưởng của số cụm, số chiều và kích thước block}
-Với $K=4$, trung vị tăng tốc tính toán của Shared là 12,03 lần, so với 7,03 lần của Atomic. Với $K=16$, Atomic đạt 28,73 lần và Shared đạt 25,65 lần. Khi có nhiều cụm hơn, chi phí gom tổng cục bộ có thể lớn hơn lợi ích giảm tranh chấp. Cần đo chi tiết kernel để xác định nguyên nhân.
+\textbf{Cập nhật.} Với $n_k$ điểm thuộc cụm $k$, tọa độ mới là trung bình từng chiều của các điểm đó. Cụm rỗng giữ tâm cũ. Chi phí tìm tâm gần nhất là $O(NKD)$ mỗi vòng. Chi phí cập nhật sau khi đã có tổng là $O(KD)$.
 
-Khi $D$ tăng từ 3 lên 16, trung vị tăng tốc tính toán tăng từ 10,80 lên 18,25 lần cho Atomic và từ 15,93 lên 18,98 lần cho Shared. Với Shared, block 128, 256 và 512 lần lượt đạt 21,57, 18,72 và 13,10 lần. Block 128 là điểm khởi đầu phù hợp trên bộ dữ liệu này.
-\foot\newpage
-\head{04 \quad HỘI TỤ A2}{Vì sao chọn giới hạn 300 vòng?}
-K-means dừng khi tổng bình phương độ dịch chuyển của các tâm không vượt quá $(10^{-4})^2$ hoặc khi chạm giới hạn. Hai phiên dùng cùng mã nguồn, seed và 9 bộ dữ liệu. Khi tăng giới hạn từ 100 lên 300, 52 trong 54 nhóm giữ nguyên số vòng và SSE ở cả 1.820 lần đo tương ứng.
-\plot{convergence}
-\note{Hình 2. Số vòng ghi nhận với giới hạn 300. Mỗi nhóm có cùng số vòng trên CPU và hai bản CUDA ở cả 5 lần đo. Trung vị là 26 vòng, trung bình 42,06 vòng.}
+\textbf{Dừng.} Chương trình dừng khi $\sumop_k\|\mu_k^{(t+1)}-\mu_k^{(t)}\|_2^2 \leq 10^{-8}$ hoặc đạt 300 vòng. Cả CPU và GPU gán lại nhãn theo tâm cuối trước khi tính SSE.
+\take{\textbf{Phạm vi diễn giải.} Số cụm sinh là 8. Nhóm thử $K=4,8,16$ để khảo sát tải tính toán. Dữ liệu tổng hợp không xác nhận số phân khúc tối ưu hay hành vi kinh doanh của khách hàng thực.}
+\next
+\head{04 \quad CÀI ĐẶT}{Cộng dồn an toàn trên GPU}
+\sub{A1 \quad Cây cộng trong từng block}
+Mỗi luồng đọc hai phần tử cùng chỉ số, nhân và cộng vào thanh ghi double. Với $B$ luồng mỗi block, số block bằng giá trị nhỏ hơn giữa $\lceil N/B\rceil$ và $8$ lần số SM. Trên T4, lưới có tối đa 320 block. Các luồng tiếp tục duyệt theo bước nhảy của lưới đến hết vector.
 
-\sub{Hai nhóm cần hơn 100 vòng}
-Cả hai nhóm có 1 triệu điểm, 3 chiều và 16 cụm. SSE là tổng bình phương khoảng cách tới tâm được gán. Bảng dùng SSE trên cùng bản CPU để so sánh hai giới hạn.
-\begin{center}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-Khởi tạo & Số vòng & SSE ở mức 100 & SSE ở mức 300 & Mức giảm\\
-\midrule
+Mỗi luồng ghi một tổng vào bộ nhớ chia sẻ. Sau mỗi bước, một nửa số phần tử còn hoạt động cộng với nửa kia. Tất cả luồng đi qua điểm đồng bộ trước bước tiếp theo. Sau $\log_2 B$ bước, luồng 0 ghi tổng của block vào một ô riêng. CPU cộng các tổng này sau khi nhận về.
+\sub{A2 \quad Hai phương án xử lý tranh chấp}
+\textbf{Atomic.} Khi một luồng gán điểm vào cụm $k$, nó dùng \texttt{atomicAdd} cho một bộ đếm và $D$ tổng tọa độ trên bộ nhớ toàn cục. Một vòng phát sinh $N(D+1)$ phép cộng nguyên tử ở bước này.
+
+\textbf{Shared.} Mỗi block đặt các tổng và bộ đếm cục bộ về 0 rồi đồng bộ. Các luồng cộng nguyên tử trong bộ nhớ chia sẻ. Sau lần đồng bộ thứ hai, block chỉ gộp các cụm có điểm lên bộ nhớ toàn cục. Luồng không có điểm ở block cuối vẫn đi qua cả hai điểm đồng bộ.
+
+Vùng nhớ động cho một block gồm $KD$ số double và $K$ bộ đếm int. Kích thước bằng $K(8D+4)$ byte. Với $D=16$, $K=16$, mỗi block cần 2.112 byte.
+\sub{Cập nhật tâm và kiểm tra kết quả}
+Hai phương án dùng chung kernel cập nhật. Mỗi luồng xử lý các tọa độ được giao, ghi giá trị tâm mới và cộng độ dịch chuyển bình phương vào một tổng. CPU nhận một số double mỗi vòng. Cuối cùng, GPU trả nhãn và tâm để CPU đánh giá SSE bằng cùng hàm với bản tuần tự.
+\take{\textbf{Chi phí đánh đổi.} Shared vẫn dùng phép cộng nguyên tử ở cả hai cấp bộ nhớ. Mức tiết kiệm phụ thuộc số điểm cùng cụm trong một block và chi phí khởi tạo, đồng bộ, gộp kết quả.}
+\note{Mã nguồn chính nằm trong \texttt{src/a1\_dot\_product/} và \texttt{src/a2\_kmeans/}. Hai bản CUDA A2 dùng chung hàm \texttt{run\_lloyd}.}
+\next
+\head{05 \quad THỰC NGHIỆM}{Môi trường và ma trận cấu hình}
+\sub{Phiên Colab ngày 17/12/2026}
+\tab{ll}{Thành phần & Thông tin ghi nhận\\\midrule
+GPU & Tesla T4, 40 SM, kiến trúc \texttt{sm\_75}, driver 580.82.07\\
+CPU ảo & Intel Xeon 2,00 GHz, 1 lõi, 2 CPU logic\\
+Bộ nhớ và hệ điều hành & RAM 12 GiB, Linux 6.6.159+, x86-64\\
+Biên dịch & nvcc 13.0.88, g++ 13.3.0, C++17\\
+Cờ biên dịch & \texttt{-O3 -arch=sm\_75 --use\_fast\_math}\\
+Phân tích & Python 3.13.18, NumPy 2.4.6, pandas 2.2.3\\
+Vẽ hình và đối chiếu & Matplotlib 3.10.0, scikit-learn 1.6.1\\}
+Thời gian từ lúc tạo phiên đến lúc ghi chỉ mục ZIP khoảng 30 phút 32 giây, gồm cả biên dịch, kiểm thử, sinh dữ liệu, đo và xử lý kết quả. Mỗi cấu hình có một lượt khởi động riêng và năm lượt đo độc lập. Các lượt chạy tuần tự để tránh tranh chấp GPU giữa các tiến trình.
+\sub{Cách đếm cấu hình}
+\textbf{A1.} Bốn quy mô từ $10^4$ đến $10^7$ phần tử. Mỗi quy mô có một bản CPU và ba cấu hình CUDA ứng với ba kích thước block.
+
+\textbf{A2.} Chín ma trận gồm ba giá trị $N$ ($10^4,10^5,10^6$) và ba giá trị $D$ (3, 8, 16). Với mỗi ma trận, nhóm thử $K$ bằng 4, 8, 16 và hai cách khởi tạo Random, K-means++. Mỗi tổ hợp tạo một nhóm so sánh.
+\tab{lrrr}{Bài toán & Cấu hình & Khởi động & Lượt đo\\\midrule
+A1 \quad $4\times(1+3)$ & 16 & 16 & 80\\
+A2 \quad $54\times(1+2\times3)$ & 378 & 378 & 1.890\\\midrule
+\textbf{Tổng} & \textbf{394} & \textbf{394} & \textbf{1.970}\\}
+\sub{Giữ điều kiện so sánh nhất quán}
+Mỗi nhóm A2 dùng một mốc CPU chung cho sáu cấu hình CUDA. Khi so sánh trực tiếp Atomic với Shared, nhóm giữ nguyên cả kích thước block. Có $54\times3=162$ cặp. CPU chạy tuần tự nên trường kích thước block trong dòng CPU chỉ phục vụ giao diện lệnh.
+\note{Nguồn kiểm tra gồm \texttt{session.json}, \texttt{environment.json}, \texttt{checks/build.txt} và chín tệp manifest trong thư mục phiên chính.}
+\next
+\head{06 \quad PHƯƠNG PHÁP ĐO}{Ba cách tính thời gian}
+\sub{Tính toán, tổng năm pha và toàn bộ tiến trình}
+\tab{ll}{Pha & Công việc được đo\\\midrule
+I/O & Đọc dữ liệu từ tệp nếu có\\
+Init & Sinh hai vector A1 hoặc chọn tâm ban đầu A2\\
+H2D & Chép dữ liệu từ CPU sang GPU\\
+Compute & Tính tích vô hướng hoặc thực hiện các bước K-means\\
+D2H & Chép kết quả và thông tin hội tụ về CPU\\}
+CPU dùng bộ đếm thời gian trên máy chủ. CUDA dùng cặp sự kiện trên GPU cho phần tính toán và sao chép. Ở A2, Compute bao gồm đặt lại bộ đệm của vòng lặp trên GPU và lượt gán nhãn cuối. Mỗi lượt có tổng
+\[
+T_{\mathrm{total}}=T_{\mathrm{io}}+T_{\mathrm{init}}+T_{\mathrm{h2d}}+T_{\mathrm{compute}}+T_{\mathrm{d2h}} .
+\]
+\textbf{Wall} đo từ khi gọi tiến trình đến khi tiến trình trả kết quả. Phạm vi này bao gồm cả khởi động, cấp phát và giải phóng ngoài các pha đo. Với A1, lệnh GPU còn chạy CPU để kiểm chứng và cộng các tổng cuối trên máy chủ. Với A2, việc tính SSE cuối trên CPU nằm ngoài tổng năm pha cho cả ba bản.
+\sub{Thống kê và ghép mốc CPU}
+Với mỗi cấu hình, nhóm lưu trung vị, cực tiểu, cực đại, hai tứ phân vị và khoảng tứ phân vị $\mathrm{IQR}=Q_3-Q_1$. IQR mô tả độ phân tán của nửa giữa năm lượt đo. Nhóm tính trung vị trên tổng từng lượt để tránh cộng các trung vị của những lượt khác nhau.
+\[
+S_r=\frac{\mathrm{median}(T_{\mathrm{CPU},r})}{\mathrm{median}(T_{\mathrm{GPU},r})},
+\qquad r\in\{\mathrm{compute},\mathrm{total},\mathrm{wall}\}.
+\]
+Bảng tổng hợp lấy trung vị của các tỷ số đã ghép theo cùng dữ liệu, seed, $N$, $D$, $K$ và cách khởi tạo khi áp dụng. Mỗi cấu hình đóng góp một giá trị, kể cả khi thời gian chạy khác nhau nhiều.
+\take{\textbf{Quy tắc đọc.} Dùng Compute để xem phần tính toán, Total để so năm pha và Wall để ước lượng chi phí chạy chương trình một lần. Lượt khởi động chạy trong một tiến trình riêng nên các tiến trình sau vẫn phải tạo ngữ cảnh CUDA.}
+\next
+\head{07 \quad KIỂM CHỨNG}{Từ kiểm thử đến dữ liệu thực nghiệm}
+\sub{Kết quả kiểm thử trong phiên chính}
+\tab{lll}{Bộ kiểm thử & Kết quả & Nội dung chính\\\midrule
+Pipeline & 12/12 & Dữ liệu, lệnh, CSV, thống kê, lỗi tiến trình\\
+Correctness & 6/6 & Đối chiếu số học và trường hợp biên\\
+CLI A2 & 4/4 & Giao diện chạy K-means và kiểm tra đầu vào\\
+Khởi tạo & Đạt & Chọn tâm Random và K-means++\\
+CUDA Atomic & Đạt & Cộng toàn cục, nhãn cuối và đối chiếu CPU\\
+CUDA Shared & Đạt & Cộng theo block và giới hạn bộ nhớ\\}
+\sub{Đối chiếu độc lập}
+\textbf{A1.} Bộ kiểm thử dùng dữ liệu nhị phân và NumPy để so sánh hai cách tính. Trên phiên đo đầy đủ, sai số tuyệt đối lớn nhất giữa CPU và GPU là $7{,}947\times10^{-11}$. Thứ tự cộng theo cây khác thứ tự cộng tuần tự nên có thể tạo sai khác do làm tròn.
+
+\textbf{A2.} Bộ kiểm thử dùng scikit-learn trên dữ liệu nhỏ có các cụm tách biệt, đồng thời kiểm tra trường hợp một cụm và các điểm trùng nhau. Trong thực nghiệm chính, cả 54 nhóm có cùng số vòng và SSE giữa các cấu hình CPU và GPU theo độ chính xác ghi trong CSV.
+\sub{Kiểm tra tính toàn vẹn của phiên}
+Dữ liệu gồm 16 cấu hình A1 và 378 cấu hình A2. Mỗi cấu hình có đủ các lượt từ 1 đến 5. Bảng rà soát A2 chỉ có dòng tiêu đề. Khi dựng hình, script kiểm tra SHA-256 của bốn CSV gốc và tám sản phẩm phân tích Colab rồi tính lại thống kê theo cấu hình.
+
+Tài liệu kiểm thử CUDA ngày 07/12 ghi nhận kết quả kiểm tra bộ nhớ, tranh chấp và đồng bộ của bản Shared trên T4. Đây là bằng chứng của đợt kiểm thử riêng. Nhật ký ngày 17/12 ghi các bộ kiểm thử trong bảng trên.
+\take{\textbf{Giới hạn của bằng chứng.} SSE bằng nhau ở độ chính xác xuất tệp chưa đủ để khẳng định mọi nhãn đều giống nhau trên mọi đầu vào. Kiểm thử biên và đối chiếu với một thư viện độc lập giúp bổ sung bằng chứng.}
+\note{Nguồn gồm thư mục \texttt{checks/}, \texttt{a2\_quality.csv}, \texttt{a2\_review.csv} và tài liệu \texttt{docs/kmeans\_cuda\_shmem.md}.}
+\next
+\head{08 \quad KẾT QUẢ A1}{Khi nào tích vô hướng được tăng tốc?}
+Ở 10 nghìn phần tử, CPU hoàn thành phần tính toán trong 0,0182 ms. Cả ba cấu hình CUDA đều cần hơn 0,128 ms. Khi $N$ tăng, lượng phép nhân và cộng tăng trong khi chi phí gọi kernel được phân bổ trên nhiều phần tử hơn.
+\plot{a1}
+\note{Hình 1. Tỷ số thời gian CPU/GPU theo độ dài vector. Các ô dùng thang đứng riêng. Đường chấm tại 1 biểu thị hai thời gian bằng nhau. B là số luồng mỗi block.}
+\sub{So cùng một kích thước block}
+Với $B=128$, bảng ghi trung vị thời gian tính toán và các mức tăng tốc tương ứng. Mỗi dòng ghép hai cấu hình có cùng $N$ và seed.
+\tab{lrrrrr}{$N$ & CPU (ms) & GPU (ms) & Compute & Total & Wall\\\midrule
+10.000 & 0,0182 & 0,1290 & 0,14 & 0,561 & 0,011\\
+100.000 & 0,1704 & 0,1051 & 1,62 & 2,309 & 0,040\\
+1.000.000 & 1,7547 & 0,1378 & 12,73 & 1,424 & 0,096\\
+10.000.000 & 14,1601 & 0,4390 & 32,26 & 0,995 & 0,372\\}
+\sub{Vì sao mức tăng tốc thu hẹp?}
+Với 10 triệu phần tử, trung vị thời gian tạo vector của bản GPU là 136,64 ms và truyền dữ liệu sang GPU là 17,28 ms. Kernel chỉ mất 0,439 ms với IQR 0,0109 ms. Tổng năm pha đạt 154,35 ms trên GPU và 153,52 ms trên CPU.
+
+Ở cùng quy mô, 256 và 512 luồng đạt mức tăng tốc Compute lần lượt 30,44 và 24,28 lần. Với một triệu phần tử, 256 luồng nhỉnh hơn 128 luồng, đạt 12,97 lần.
+\take{\textbf{Kết luận A1.} GPU nhanh hơn về tổng năm pha ở 6/12 cấu hình và chậm hơn ở cả 12 cấu hình khi đo Wall. Lệnh GPU có bật kiểm chứng CPU nên kết quả Wall chỉ áp dụng cho quy trình kiểm chứng này.}
+\next
+\head{09 \quad KẾT QUẢ A2}{Quy mô dữ liệu và thời gian chờ}
+Tại mỗi giá trị $N$, mỗi phương án GPU có 54 cấu hình từ ba số chiều, ba số cụm, hai kiểu khởi tạo và ba kích thước block. Đồ thị dùng trung vị của 54 tỷ số đã ghép với CPU ở từng mức $N$.
+\plot{a2}
+\note{Hình 2. Tăng tốc K-means theo số điểm. Mốc 1 là lúc GPU và CPU nhanh bằng nhau. Mỗi đường biểu thị một cách cộng dồn.}
+\sub{Kết quả khi người dùng chạy một lần}
+\tab{lrrrr}{$N$ & Wall Atomic & Wall Shared & GPU thắng & Tổng cặp với CPU\\\midrule
+10.000 & 0,088$\times$ & 0,084$\times$ & 0 & 108\\
+100.000 & 0,892$\times$ & 0,898$\times$ & 54 & 108\\
+1.000.000 & 4,597$\times$ & 4,913$\times$ & 108 & 108\\}
+\textbf{Mười nghìn điểm.} Tổng năm pha của Atomic và Shared nhanh hơn CPU lần lượt 6,03 và 6,17 lần theo trung vị. Chi phí ngoài năm pha đủ lớn để làm mất lợi thế khi đo toàn tiến trình.
+
+\textbf{Một trăm nghìn điểm.} Mỗi phương án GPU nhanh hơn CPU ở 27/54 cấu hình theo Wall. Quy mô này cần cân nhắc thêm số chiều, số cụm, cách khởi tạo và kích thước block.
+
+\textbf{Một triệu điểm.} Shared đạt 23,10 lần ở Compute và 15,61 lần ở Total. Atomic đạt 18,89 và 12,65 lần. Lợi thế vẫn còn ở cả 108 phép so sánh Wall.
+\take{\textbf{Kết luận A2.} Tính trên cả ba quy mô, GPU nhanh hơn ở 324/324 phép so sánh Total và 162/324 phép so sánh Wall. Một dịch vụ duy trì sẵn ngữ cảnh CUDA cần được đo riêng.}
+\next
+\head{10 \quad PHÂN TÍCH A2}{Ảnh hưởng của D, K và kích thước block}
+Mỗi cột biểu thị trung vị tăng tốc tổng năm pha ở một mức tham số. Các tham số còn lại chạy đủ ma trận, tạo 54 tỷ số cho mỗi cột. Các nhóm sau đây mô tả cùng tập phép đo theo ba cách.
+\plot{factors}
+\note{Hình 3. Tăng tốc Total so với mốc CPU tương ứng. Hai phương án dùng cùng cách khởi tạo và điều kiện dừng trong mỗi cặp.}
+\sub{Số chiều D}
+Khi tăng từ 3 lên 16 chiều, trung vị tăng tốc Compute của Atomic tăng từ 11,63 lên 15,64 lần. Shared giảm từ 18,73 xuống 15,81 lần. Ở 16 chiều, hai bản gần nhau về Compute nhưng Atomic có trung vị Total cao hơn, 10,18 so với 9,48 lần.
+
+Mỗi chiều bổ sung làm tăng số tọa độ cần đọc, cộng và gộp. Với $K$ cố định, bộ tổng cục bộ cũng lớn hơn. Do các ma trận khác chiều được sinh riêng, số vòng hội tụ có thể thay đổi theo dữ liệu.
+\sub{Số cụm K}
+Khi $K$ tăng, mỗi điểm phải so với nhiều tâm hơn. Với $K=4$, Shared có trung vị Total cao hơn Atomic (5,90 so với 4,58 lần). Với $K=16$, Atomic nhỉnh hơn (17,22 so với 16,67 lần). Tăng tốc lớn hơn không có nghĩa bài toán nhiều cụm hoàn thành sớm hơn về thời gian tuyệt đối.
+\sub{Kích thước block B}
+Shared đạt lần lượt 11,37, 10,88 và 8,87 lần về Total với 128, 256 và 512 luồng. Atomic cao nhất ở 256 luồng, đạt 9,07 lần. Sự khác biệt có thể liên quan đến mức tranh chấp giữa luồng và chi phí đồng bộ. Phiên này chưa đo trực tiếp các bộ đếm phần cứng.
+\take{\textbf{Chọn điểm khởi đầu.} Nếu ưu tiên tổng năm pha, thử Shared với 128 luồng trước. Khi $D$ hoặc $K$ bằng 16, nên đo thêm Atomic trên đúng đầu vào cần xử lý.}
+\next
+\head{11 \quad SO SÁNH THEO CẶP}{Khi nào Shared vượt Atomic?}
+Để loại ảnh hưởng của mốc CPU khi so hai bản CUDA, nhóm tính trực tiếp $R=T_{\mathrm{Atomic}}/T_{\mathrm{Shared}}$ trên trung vị Total của từng cặp. Mọi tham số ngoài cách cộng dồn đều giống nhau. Shared nhanh hơn khi $R>1$.
+\plot{pairs}
+\note{Hình 4. Bên trái, mỗi ô gồm 18 cặp ứng với ba quy mô, hai cách khởi tạo và ba block. Bên phải, mỗi điểm là một cặp, sắp theo tỷ số trong từng nhóm K. Điểm xanh lục nằm trên mốc 1.}
+\tab{lrrr}{Tham số & Mức khảo sát & Số cặp Shared nhanh hơn & Trung vị $R$\\\midrule
+$D$ & 3 / 8 / 16 & 39 / 37 / 23 & 1,173 / 1,130 / 0,900\\
+$K$ & 4 / 8 / 16 & 44 / 36 / 19 & 1,240 / 1,089 / 0,918\\
+$B$ & 128 / 256 / 512 & 39 / 39 / 21 & 1,178 / 1,105 / 0,920\\}
+\note{Mỗi số đếm có mẫu số 54. Mỗi hàng phân chia lại cùng 162 cặp. Tổng số lần Shared nhanh hơn là 99, Atomic nhanh hơn 63, không có cặp bằng nhau.}
+\sub{Giải thích theo cơ chế cộng dồn}
+Khi số cụm ít, nhiều điểm có thể cùng cập nhật một địa chỉ. Gom theo block giúp thay nhiều lần cộng toàn cục bằng một lần cho mỗi tổng của cụm có điểm trong block đó. Với $K=4$, Shared nhanh hơn ở 44/54 cặp, đạt 81,5\%.
+
+Khi $K$ lớn hơn, bộ tổng cục bộ cần đặt lại và gộp nhiều ô hơn. Các cập nhật có thể phân tán hơn giữa các cụm. Ở $K=16$, tỷ lệ Shared nhanh hơn giảm còn 35,2\%. Với cả $D=16$ và $K=16$, Shared chỉ thắng 3/18 cặp.
+\take{\textbf{Giới hạn suy luận.} Số liệu cho biết phương án nào nhanh hơn trên từng cấu hình. Để kiểm chứng giả thuyết về tranh chấp, cần đo thêm phân bố điểm trong block và chi phí phép cộng nguyên tử.}
+\next
+\head{12 \quad HIỆU SUẤT}{Chuẩn hóa theo 40 SM của Tesla T4}
+Mỗi SM là một bộ đa xử lý (Streaming Multiprocessor) của GPU. Theo quy ước của nhóm, lấy $p=40$ cho Tesla T4 và dùng mức tăng tốc tính toán trong tử số của chỉ số Efficiency.
+\[
+E_{\mathrm{SM}}=\frac{S_{\mathrm{compute}}}{40}
+=\frac{\mathrm{median}(T_{\mathrm{CPU,compute}})}
+{40\,\mathrm{median}(T_{\mathrm{GPU,compute}})}.
+\]
+\tab{lrrrr}{Phương án & $S$ trung vị & $E_{\mathrm{SM}}$ trung vị & $S$ cao nhất & $E_{\mathrm{SM}}$ cao nhất\\\midrule
+Atomic & 13,2981 & 0,3325 & 38,7177 & 0,9679\\
+Shared & 16,7816 & 0,4195 & 36,5653 & 0,9141\\}
+Mỗi phương án có 162 cấu hình. Trên A1, giá trị cao nhất là $32{,}2554/40=0{,}8064$. Cột Efficiency của CPU để trống vì CPU là mốc so sánh.
+\take{\textbf{Cách hiểu.} 0,4195 biểu thị mức tăng tốc tính toán trung vị của Shared chia cho 40 SM. Không thể suy ra GPU bận 41,95\% thời gian. Mốc so sánh là CPU tuần tự nên tỷ số có thể vượt 1.}
+Thay đổi $B$ thay đổi cách chia luồng trên cùng thiết bị. Số SM vật lý vẫn là 40. Muốn đo hiệu suất mở rộng theo SM cần đo thêm cùng thuật toán với số SM tham gia được kiểm soát, kể cả mốc một SM. Phiên này không có chuỗi đo mức sử dụng GPU liên tục.
+\sub{Ví dụ về ảnh hưởng của phạm vi đo}
+Một triệu điểm, $D=8$, $K=8$, K-means++, $B=128$. Cả ba bản cần 21 vòng. Bảng ghi trung vị theo mili giây, kèm IQR của Total.
+\tab{lrrrrrr}{Bản & I/O & Init & Compute & Total & IQR Total & Wall\\\midrule
+CPU & 22,55 & 82,51 & 1.864,34 & 1.967,93 & 568,08 & 1.993,39\\
+Atomic & 22,47 & 65,22 & 87,15 & 183,94 & 3,89 & 445,86\\
+Shared & 26,13 & 112,47 & 77,42 & 227,64 & 17,69 & 529,50\\}
+Shared tính nhanh hơn Atomic 9,73 ms, nhưng khởi tạo lâu hơn 47,25 ms trong mẫu này. Atomic hoàn thành năm pha sớm hơn. Hai bản dùng chung mã khởi tạo nên chênh lệch này chưa chứng minh một kernel làm khởi tạo chậm đi.
+\note{Total bao gồm cả H2D và D2H. Trung vị hai pha này lần lượt là 6,81 và 1,15 ms ở Atomic, 6,87 và 1,27 ms ở Shared.}
+\next
+\head{13 \quad KHỞI TẠO}{Random hay K-means++?}
+\sub{Cách chọn tâm đầu tiên và các tâm tiếp theo}
+\textbf{Random} chọn đều $K$ chỉ số khác nhau trong tập điểm. Thuật toán hoán đổi chỉ số đã chọn để tránh lấy lại cùng một dòng. Hai dòng khác nhau vẫn có thể trùng tọa độ.
+
+\textbf{K-means++} chọn đều tâm đầu. Với mỗi điểm, chương trình lưu khoảng cách bình phương đến tâm gần nhất đã chọn. Xác suất chọn tâm tiếp theo tỷ lệ với khoảng cách bình phương này. Nếu mọi trọng số bằng 0, chương trình lấy chỉ số chưa chọn đầu tiên.
+\sub{So sánh 27 cặp trên CPU}
+\includegraphics[width=\linewidth]{../results/tv3/2026-12-17/analysis/initialization.png}
+\note{Hình 5. Mỗi hàng đếm 27 cặp có cùng dữ liệu, seed, $N,D,K$. Dùng kết quả CPU để mỗi bài toán chỉ đóng góp một lần. Giá trị thấp hơn tốt hơn theo tiêu chí trên từng hàng.}
+K-means++ có SSE thấp hơn ở 16 cặp, bằng nhau ở 2 cặp và cao hơn ở 9 cặp. Phương pháp này dùng ít vòng hơn ở 15 cặp. Random khởi tạo nhanh hơn ở cả 27 cặp. Tính theo tổng năm pha, K-means++ nhanh hơn ở 14 cặp, Random nhanh hơn ở 13 cặp.
+\sub{Một trường hợp chi phí khởi tạo được bù lại}
+Với một triệu điểm, $D=16$, $K=4$, K-means++ cần khoảng 61,12 ms để chọn tâm, còn Random cần 2,44 ms. K-means++ dừng sau 7 vòng thay vì 11. Tổng năm pha giảm từ 1.282,64 xuống 915,24 ms và SSE cũng thấp hơn.
+\take{\textbf{Giới hạn.} Năm lần chạy cùng seed giúp mô tả dao động thời gian. Muốn đánh giá độ ổn định của chất lượng nghiệm nên chạy nhiều seed độc lập và so sánh phân phối SSE trên cùng bộ dữ liệu.}
+\next
+\head{14 \quad HỘI TỤ}{Vì sao nhóm chọn giới hạn 300 vòng?}
+\sub{Kết quả của phiên chính ngày 17/12}
+Bản CPU đã gán lại nhãn theo tâm cuối. Nhóm ghi nhận cả 54 nhóm dừng theo ngưỡng dịch chuyển trước giới hạn. Số vòng nhỏ nhất là 6, trung vị 26, trung bình 42,06 và lớn nhất 269.
+\tab{lrrrrrr}{Số vòng & 1--10 & 11--25 & 26--50 & 51--100 & 101--200 & 201--300\\\midrule
+Số nhóm & 6 & 20 & 13 & 13 & 1 & 1\\}
+Hai trường hợp vượt 100 vòng đều có $N=10^6$, $D=3$, $K=16$. Random cần 175 vòng, K-means++ cần 269 vòng. Giới hạn 300 cho phép cả hai dừng theo ngưỡng ở seed 42 và vẫn chặn thời gian chạy khi gặp nghiệm hội tụ chậm.
+\sub{Đối chứng lịch sử trên cùng mã ngày 13/12}
+Để tách tác động của giới hạn vòng lặp, nhóm ghép hai phiên 100 và 300 vòng cùng commit \texttt{80d2f05}. Hai phiên có chung seed, dữ liệu và ngưỡng dừng. Có 52/54 nhóm giữ nguyên số vòng và SSE trong 1.820 lượt đo tương ứng.
+
+Bảng dưới chỉ dùng số liệu CPU ngày 13/12 cho hai nhóm còn lại. Các giá trị SSE đã làm tròn đến ba chữ số thập phân.
+\tab{lrrrr}{Khởi tạo & Số vòng & SSE mức 100 & SSE mức 300 & Mức giảm\\\midrule
 Random & $100\to175$ & 298.735,935 & 298.734,304 & 0,000546\%\\
-K-means++ & $100\to269$ & 310.866,750 & 310.725,481 & 0,045444\%\\
-\bottomrule
-\end{tabular*}
-\end{center}
-Mức giảm SSE nhỏ nhưng số vòng tăng đáng kể. Ở mức 100, CPU có thể giữ nhãn ngay trước cập nhật tâm cuối, còn GPU gán lại nhãn. Vì vậy mức giảm trên phản ánh SSE do chương trình xuất ra. Với mức 300, sai lệch SSE tương đối lớn nhất giữa CPU và GPU là $2{,}60\times10^{-9}$ (làm tròn).
+K-means++ & $100\to269$ & 310.866,750 & 310.725,481 & 0,045444\%\\}
+\sub{Vì sao phải tách hai phiên bản mã?}
+Ở mã cũ, khi chạm giới hạn, CPU có thể giữ nhãn từ trước lần cập nhật tâm cuối. Bảng trên phản ánh SSE do phiên bản cũ xuất ra. Bản sửa bổ sung gán nhãn theo tâm cuối vào vùng tính toán CPU. Ghép trực tiếp phép đo 100 vòng cũ với 300 vòng mới sẽ thay đổi đồng thời cả thuật toán lẫn giới hạn dừng.
+\take{\textbf{Kết luận.} 300 là mức trần được kiểm tra trên chín ma trận với seed 42. Thuật toán dừng sớm theo ngưỡng. Kết quả chưa bảo đảm mọi bộ dữ liệu hay seed khác sẽ hội tụ dưới mức trần này.}
+\note{Đối chiếu \texttt{report/convergence.csv} trong phiên chính và \texttt{results/tv3/analysis/limits.csv} trong kho lịch sử. Hai đợt đo độc lập không được gộp thành 10 lượt.}
+\next
+\head{15 \quad KẾT LUẬN}{Chọn cấu hình theo mục tiêu sử dụng}
+\sub{Kết luận từ phiên ngày 17/12}
+\textbf{A1.} Với vector lớn, CUDA rút ngắn mạnh phần tính toán. Nếu chỉ chạy một lần và bật kiểm chứng, CPU có Wall thấp hơn ở cả bốn quy mô. Ứng dụng có sẵn dữ liệu trên GPU cần một thí nghiệm riêng để định lượng phần truyền dữ liệu có thể tiết kiệm.
 
-\textbf{Kết luận.} Dùng giới hạn 300 cho bảng chính. Cả 54 nhóm đều hội tụ sau 6 đến 269 vòng với seed 42. Kết quả này không bảo đảm các seed khác hoặc dữ liệu khách hàng thực cũng hội tụ trong 300 vòng.
+\textbf{A2.} Với một triệu điểm, cả hai bản GPU đều có lợi thế về Wall. Nếu ưu tiên Total, Shared với 128 luồng là lựa chọn khởi đầu phù hợp trên tập thử. Với nhiều chiều và nhiều cụm, kết quả từng cặp cho thấy nên đo cả Atomic.
 
-\sub{Kiểm tra tính nhất quán giữa CPU và GPU}
-Hai phiên bản CUDA gán lại nhãn theo tâm cuối. CPU ở phiên bản đã đo tính SSE với nhãn có trước lần cập nhật tâm cuối. Ví dụ, với các điểm $0,5,6,6,6,6,10$, hai tâm đầu $0,10$ và giới hạn một vòng, các tâm mới là $2{,}5$ và $6{,}8$. Điểm 5 đổi cụm khi gán lại. SSE giảm từ 25,30 xuống 22,29 dù hai tâm giữ nguyên.
+\textbf{Hội tụ.} Cả ba bản K-means đạt cùng SSE trong độ chính xác của CSV. Cách chọn tâm ảnh hưởng đến nghiệm và số vòng. Nên chọn theo cả SSE lẫn thời gian trên nhiều seed nếu áp dụng vào một tập dữ liệu mới.
+\sub{Cách tái lập}
+\textbf{1. Chạy lại trên GPU.} Mở \texttt{notebooks/benchmark\_colab.ipynb}, chọn Tesla T4, chế độ \texttt{day\_du} và đặt \texttt{REVISION} theo SHA bên dưới. Kiểm tra mã nguồn, môi trường và các bài kiểm thử trước khi sử dụng ZIP.
+\note{\texttt{22fbca6bf09d41316407ab456911054d126ec365}}
+\textbf{2. Tính lại từ dữ liệu có sẵn.} Tại thư mục gốc của bản nộp, cài các thư viện trong \texttt{scripts/requirements.txt}. Chạy \texttt{python scripts/report\_final.py} để kiểm tra tệp gốc và dựng lại các hình phân tích. Biên dịch tài liệu bằng lệnh trong README.
 
-Ở bản sửa ngày 14/12, CPU cũng gán lại nhãn trong thời gian tính toán. Khi đánh giá lại, cần lấy thời gian CPU mới làm mốc cho cả Speedup và $E_{\mathrm{SM}}$. Giữ riêng cặp phiên cũ khi so sánh hai giới hạn vòng lặp để tránh trộn ảnh hưởng của thay đổi mã nguồn.
-\foot\newpage
-\head{05 \quad QUY MÔ DỮ LIỆU}{Khi nào chạy GPU có lợi?}
-Nếu chương trình chỉ chạy một lần, thời gian chờ của người dùng gần với Wall hơn với thời gian kernel. Với 10 nghìn điểm, cả 108 cấu hình GPU của A2 đều mất nhiều thời gian hơn CPU khi tính cả tiến trình. Với 1 triệu điểm, cả 108 cấu hình đều nhanh hơn.
-\plot{runtime}
-\note{Hình 3. Trục đứng dùng thang logarit. Đường ngang tại 1 cho biết hai bản nhanh bằng nhau. Trên đường này GPU nhanh hơn. Hai đồ thị dùng các phạm vi đo khác nhau.}
-
-\sub{A2 · Tăng tốc khi tính toàn bộ tiến trình}
-\begin{center}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-Số điểm & Atomic & Shared & Số cấu hình GPU nhanh hơn CPU\\
-\midrule
-10.000 & 0,108 & 0,107 & 0/108\\
-100.000 & 1,211 & 1,276 & 54/108\\
-1.000.000 & 4,722 & 5,178 & 108/108\\
-\bottomrule
-\end{tabular*}
-\end{center}
-\note{Mỗi giá trị Atomic hoặc Shared là trung vị của 54 tỷ số Wall CPU/GPU. Mỗi tỷ số dùng hai trung vị của 5 lượt đo.}
-
-Ngay tại 100 nghìn điểm, kết quả còn phụ thuộc $D$, $K$, cách khởi tạo và block. Ba quy mô trên chưa đủ để xác định một ngưỡng chuyển sang GPU cho mọi cấu hình.
-\sub{Chi phí từng pha trên 1 triệu điểm}
-\begin{center}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
-\toprule
-Phiên bản & Đọc dữ liệu & Khởi tạo & CPU sang GPU & Tính toán & GPU về CPU\\
-\midrule
-CPU & 22,93 & 78,71 & 0,00 & 1.726,83 & 0,00\\
-Atomic & 26,26 & 113,60 & 7,38 & 87,58 & 1,42\\
-Shared & 23,44 & 69,75 & 7,19 & 77,71 & 1,21\\
-\bottomrule
-\end{tabular*}
-\end{center}
-\note{Đơn vị ms, cùng ví dụ ở trang 2. Mỗi ô là trung vị độc lập, vì thế tổng từng dòng có thể lệch so với trung vị của Total.}
-Khởi tạo và truyền dữ liệu chiếm phần đáng kể sau khi tăng tốc tính toán. Mỗi lần đo chạy ở một tiến trình mới. Ứng dụng giữ sẵn ngữ cảnh GPU cần được đo riêng.
-\foot\newpage
-\head{06 \quad KHỞI TẠO VÀ KẾT LUẬN}{K-means++ có luôn tốt hơn Random?}
-Trên 27 cặp có cùng $N$, $D$ và $K$, K-means++ đạt SSE thấp hơn ở 16 cặp, bằng nhau ở 2 cặp và cao hơn ở 9 cặp. K-means++ cần ít vòng hơn trong 15 cặp, nhưng chỉ rút ngắn tổng thời gian ở 13 cặp.
-\plot{initialization}
-\note{Hình 4. Số cặp theo từng chỉ tiêu trên CPU. Mỗi hàng có 27 cặp. Dùng một bản CPU cho mỗi tổ hợp để tránh đếm lặp lại cùng bài toán theo số cấu hình CUDA.}
-
-\sub{Chi phí chọn tâm ban đầu}
-Random chọn các điểm khác nhau làm tâm ban đầu. K-means++ ưu tiên điểm cách xa những tâm đã chọn theo bình phương khoảng cách. Bước tính trọng số này tốn thêm thời gian. Trong cả 27 cặp, CPU khởi tạo bằng Random nhanh hơn.
-
-Ví dụ, với 1 triệu điểm, $D=3$ và $K=16$, Random hội tụ sau 175 vòng và có SSE thấp hơn K-means++ ở vòng 269. Với dữ liệu này, ưu tiên các điểm cách xa nhau lúc khởi tạo chưa bảo đảm nghiệm cuối tốt hơn.
-
-\sub{Kết luận cho phạm vi thực nghiệm}
-\textbf{A1.} Với 128 luồng/block, GPU vượt CPU về tốc độ tính toán từ mức 100 nghìn phần tử trong ba quy mô đã thử. Cả ba mức đều có tổng thời gian năm pha cao hơn CPU.
-
-\textbf{A2.} Với nhu cầu chạy một lần trên 1 triệu điểm, cả hai bản CUDA đều có lợi thế. Shared có trung vị tăng tốc cao hơn trên toàn bộ ma trận. Khi dùng 16 cụm, nên thử cả Atomic vì thứ tự này có thể đảo chiều.
-
-\textbf{Giới hạn.} Năm lượt cùng seed đánh giá dao động thời gian. Để so sánh độ ổn định của nghiệm cần lặp với nhiều seed. Dữ liệu tổng hợp không cho phép suy ra đặc điểm kinh doanh của khách hàng thật.
-
-\sub{Nguồn và tái lập}
-\note{Hai phiên Colab ngày 13/12/2026 lúc 08:04:59 và 08:37:20 UTC, commit \texttt{80d2f05}. Dữ liệu trong \texttt{results/tv3/100} và \texttt{results/tv3/300}. Tái lập bảng và hình bằng \texttt{python scripts/report\_tv3.py}. Xem thêm \texttt{docs/benchmark.md}.}
-\note{Bài giảng Tính toán song song, ĐH Bách khoa Hà Nội, bài 1 tr. 82--83, bài 3-1 tr. 54, 59, bài 3-2 tr. 14, bài 4 tr. 11--13, bài 8 tr. 20--21, 31--34. Thông số T4 theo \href{https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/technologies/turing-architecture/NVIDIA-Turing-Architecture-Whitepaper.pdf}{NVIDIA Turing GPU Architecture, phụ lục A}.}
+\textbf{3. Đối chứng.} Chỉ chạy \texttt{python scripts/report\_tv3.py} khi cần tái tạo so sánh hai giới hạn ngày 13/12. Số liệu chính nằm trong \texttt{results/tv3/2026-12-17/}.
+\sub{Nguồn dữ liệu và tài liệu tham khảo}
+\note{[1] Nhóm thực hiện. Nhật ký Colab và dữ liệu đo A1, A2. Phiên chính 17/12/2026 lúc 14:24:04 UTC. Hai phiên đối chứng 13/12/2026 lúc 08:04:59 và 08:37:20 UTC. Xem \texttt{results/tv3/README.md}.}
+\note{[2] Bài giảng Tính toán song song, Đại học Bách khoa Hà Nội. Bài 1, tr. 82--83. Bài 3-1, tr. 54, 59. Bài 3-2, tr. 14. Bài 4, tr. 11--13. Bài 8, tr. 20--21, 31--34.}
+\note{[3] NVIDIA. \href{https://www.nvidia.com/content/dam/en-zz/Solutions/design-visualization/technologies/turing-architecture/NVIDIA-Turing-Architecture-Whitepaper.pdf}{NVIDIA Turing GPU Architecture}, phụ lục A. Quy ước tính trên T4 và chi tiết phép đo nằm trong \texttt{docs/benchmark.md}.}
 \foot
 \end{document}

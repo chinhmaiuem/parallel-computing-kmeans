@@ -12,7 +12,7 @@ của notebook và runner TV3. Nếu gọi trực tiếp chương trình C++ ph�
 `--max-iters 300` vì mặc định CLI gốc là 100. Hai nhóm từng chạm giới hạn cũ
 đều có N=1.000.000, D=3, K=16. Random cần 175 vòng và K-means++ cần 269 vòng.
 
-Hai phiên ngày 13/12 dùng `80d2f05`. Nhánh TV3 hiện có bản CPU gán nhãn theo tâm cuối từ `dev` (`fb45cd8`). Vòng gán nhãn bổ sung nằm trong `compute_ms`. Đo lại A2 để đánh giá hiệu năng phiên bản này. Chạm giới hạn vòng lặp cần kiểm tra hội tụ, kể cả khi SSE của CPU và GPU giống nhau.
+Phiên ngày 17/12 dùng `22fbca6` với CPU gán lại nhãn theo tâm cuối trong `compute_ms`. Cả 54 nhóm dừng trước giới hạn, số vòng từ 6 đến 269 và SSE khớp theo độ chính xác lưu trong CSV. Hai phiên 13/12 dùng `80d2f05` chỉ để đối chiếu hai giới hạn trên cùng phiên bản CPU cũ.
 
 ## Chạy Colab và đọc kết quả
 
@@ -24,9 +24,9 @@ Trong [notebook](../notebooks/benchmark_colab.ipynb), chọn `BRANCH` hoặc gi�
 | nhanh | 10 lượt | 30 lượt | 8 |
 | mau | Bỏ qua | Đọc CSV 15 dòng của TV2 | 0 |
 
-Mỗi đợt thành công được sao lưu vào Drive nếu bật `SAVE_DRIVE`. Khi phiên còn hoạt động có thể chạy lại ô thu thập. Không ghép đợt đo từ máy ảo khác. Phiên 13/12 mất khoảng 29 phút đến khi ghi index. Phiên mới có A1 lớn hơn và CPU mới nên thời gian có thể thay đổi.
+Mỗi đợt thành công được sao lưu vào Drive nếu bật `SAVE_DRIVE`. Khi phiên còn hoạt động có thể chạy lại ô thu thập. Không ghép đợt đo từ máy ảo khác. Phiên 17/12 mất khoảng 30 phút 32 giây từ lúc tạo phiên đến khi ghi index. Thời gian phụ thuộc máy ảo. Để chạy đúng mã gốc, đặt `REVISION="22fbca6bf09d41316407ab456911054d126ec365"`.
 
-Trong ZIP mới của `day_du`, xem `analysis/report.pdf`, `a1_scaling.png`, `a2_scaling.png`, `initialization.png` và các bảng cùng thư mục. Khi cần, giải nén ZIP và chạy `python scripts/session_figures.py DUONG_DAN_THU_MUC_PHIEN` để tạo lại từ một phiên đầy đủ. Kiểm tra `a2_review.csv` trước khi kết luận. Không ghi đè dữ liệu ngày 13/12 trong `results/tv3` bằng số đo từ mã mới.
+Trong ZIP mới của `day_du`, xem `analysis/report.pdf`, `a1_scaling.png`, `a2_scaling.png`, `initialization.png` và các bảng cùng thư mục. Khi cần, giải nén ZIP ở một thư mục mới và chạy `python scripts/session_figures.py DUONG_DAN_THU_MUC_PHIEN` để tạo lại từ một phiên đầy đủ. Kiểm tra `a2_review.csv` trước khi kết luận. Giữ nguyên thư mục phiên trong Git, kể cả các file thuộc `analysis_sha256`.
 
 ## Cài đặt và kiểm tra độc lập GPU
 
@@ -115,10 +115,15 @@ cờ tối ưu và thông tin RAM/CPU nếu công cụ tự thu không khả d�
   Đo hiệu suất mở rộng GPU cần thêm mốc một SM. Thay đổi block size không đổi số SM.
   Notebook chỉ áp dụng quy ước này với một GPU T4. Trên GPU khác, bỏ hai tùy chọn
   `--resources` và `--resource-definition` trong lệnh vẽ ở trên.
-- Nhật ký phiên gốc vẫn ghi `resources: null` vì p được chọn sau khi đo.
-  Chạy `python scripts/report_tv3.py` để tính lại các bảng và hình từ CSV lưu trong repo.
-  Để biên dịch lại PDF, tạo thư mục `output/pdf` nếu cần rồi chạy
-  `tectonic --outdir output/pdf docs/report.tex` từ thư mục gốc của repo.
+- Phiên 17/12 ghi `resources: 40`. Chỉ hai phiên ngày 13/12 ghi `resources: null` vì lúc đó nhóm chọn p sau khi đo.
+
+## Đọc kết quả báo cáo
+
+Chạy `python scripts/report_final.py` từ gốc repo để kiểm tra bảng và dựng hình ngày 17/12. Biên dịch bằng `tectonic --outdir output/pdf docs/report.tex`. Lệnh `python scripts/report_tv3.py` dành riêng cho hai phiên 13/12.
+
+- [Bảng tham số](../results/tv3/2026-12-17/report/factors.csv) lấy trung vị của 54 tỷ số CPU/GPU ở mỗi mức N, D, K hoặc block cho từng phương án. Chỉ số `speedup_wall_ms` tính cả khởi động tiến trình, đánh giá SSE ở A2 và kiểm chứng CPU ở A1. Bước cộng các tổng block A1 trên host nằm ngoài Compute và Total.
+- [Bảng so cặp](../results/tv3/2026-12-17/report/pairs.csv) ghép Atomic và Shared theo cùng dữ liệu, seed, N, D, K, cách khởi tạo và block. `atomic_over_shared` là tỷ số trung vị Total của Atomic chia trung vị Total của Shared. Lớn hơn 1 nghĩa là Shared nhanh hơn. Tỷ số này khác phép chia hai trung vị speedup đã tổng hợp.
+- Không suy ra mức sử dụng GPU từ Efficiency hoặc một ảnh chụp `nvidia-smi`. Phiên ngày 17/12 không lưu chuỗi đo mức sử dụng liên tục. Khi p cố định, thứ tự theo Efficiency giống thứ tự theo Compute speedup.
 
 Không đưa kết quả kiểm thử giả lập thành số liệu thực nghiệm. Chỉ commit CSV,
 biểu đồ, môi trường và log thật đã rà soát; dữ liệu lớn sinh lại bằng script/Drive.

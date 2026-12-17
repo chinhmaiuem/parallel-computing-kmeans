@@ -1,26 +1,55 @@
-# Đồ án Lập trình Tính toán Song song
+# Tích vô hướng và K-means song song trên Tesla T4
 
-> **Công cụ thành viên 3:** xem [quy trình benchmark](docs/benchmark.md) và
-> [notebook Colab](notebooks/benchmark_colab.ipynb). Có script sinh dữ liệu,
-> runner, thống kê/biểu đồ và kiểm thử Python. Nhánh `feat/data-benchmark`
-> đã tích hợp A2 CPU và cả hai bản CUDA. Xem [kiểm thử và CSV mẫu của TV2](docs/kmeans_handoff.md).
-> [Báo cáo thực nghiệm TV3](output/pdf/report.pdf) · [Bảng và biểu đồ](results/tv3/analysis).
-> Bản 300 vòng ngày 13/12 dùng seed 42 và ngưỡng 0,0001. Cả 54 nhóm A2 đã hội tụ trên commit `80d2f05`.
-> CPU được sửa ngày 14/12. Dùng notebook mới để đo lại A2 và bổ sung A1 ở 10 triệu phần tử. [Mẫu đầu vào nhỏ](tests/sample_data/README.md).
-> Chỉ số `efficiency` chuẩn hóa speedup tính toán theo 40 SM trên Tesla T4.
-> Tái tạo kết quả từ CSV bằng `python scripts/report_tv3.py` sau khi cài thư viện Python.
+Đồ án Lập trình tính toán song song, chủ đề 6. A1 tính tích vô hướng trên CPU và CUDA. A2 phân cụm đặc trưng khách hàng tổng hợp bằng K-means tuần tự và hai phương án CUDA. Atomic cộng trực tiếp vào bộ nhớ toàn cục. Shared cộng theo block trước khi gộp kết quả toàn cục.
 
-Dự án cài đặt, phân tích thiết kế theo mô hình **PCAM** và đánh giá hiệu năng song song trên **CPU (C++17)** và **GPU (NVIDIA CUDA)** cho 2 bài toán gắn với bài toán ứng dụng **Phân khúc hành vi khách hàng Thương mại điện tử (Customer Segmentation)**:
-1. **Bài A1 (Chung):** Tính tích vô hướng của 2 vector đặc trưng kích thước lớn (CPU tuần tự vs CUDA Shared Memory Reduction).
-2. **Bài A2 (Riêng - Chủ đề 6):** Thuật toán phân cụm K-means song song cho dữ liệu hành vi khách hàng ($10^4, 10^5, 10^6$ khách hàng):
-   - Hỗ trợ 2 phương pháp khởi tạo tâm: **Random** và **K-means++**.
-   - Cài đặt và so sánh 2 chiến lược xử lý tranh chấp (race condition) khi cập nhật tâm cụm:
-     - `atomicAdd` trực tiếp trên **Global Memory**.
-     - Tích lũy cục bộ trên **Shared Memory** rồi **Reduction**.
-   - Đo thời gian tách bạch từng giai đoạn: `I/O`, `Init`, `Host-Device Transfer (H2D/D2H)`, và `Kernel Compute`.
-   - Đánh giá cả hiệu năng (**Speedup**, **Efficiency**) lẫn chất lượng hội tụ (**SSE/Inertia**, **số vòng lặp**).
+**[Báo cáo chính thức của phiên 17/12, 15 trang](output/pdf/report.pdf)** · [Mã LaTeX](docs/report.tex) · [Dữ liệu và nhật ký](results/tv3/2026-12-17/) · [Notebook Colab](notebooks/benchmark_colab.ipynb) · [Quy trình đo](docs/benchmark.md) · [Mẫu đầu vào](tests/sample_data/README.md)
 
----
+## Kết quả ngày 17/12/2026
+
+Phiên đầy đủ trên Tesla T4 dùng mã nguồn `22fbca6`, seed 42, ngưỡng `1e-4`, tối đa 300 vòng. Mỗi cấu hình chạy một lượt khởi động và 5 lượt đo. Có 16 cấu hình A1 và 378 cấu hình A2, tổng cộng **1.970 lượt đo**. Bản CPU trong phiên này đã gán lại nhãn theo tâm cuối.
+
+- **A1** đạt tăng tốc tính toán tối đa 32,26× ở 10 triệu phần tử và 128 luồng/block. Cùng cấu hình đạt 0,995× khi tính tổng năm pha. Thời gian toàn tiến trình GPU bao gồm cả lệnh kiểm chứng bằng CPU.
+- **A2** có 54/54 nhóm dừng theo ngưỡng sau 6–269 vòng, trung vị 26. CPU và hai bản CUDA trùng SSE ở độ chính xác lưu trong CSV. Trên một triệu điểm, cả 108 cấu hình GPU nhanh hơn CPU khi tính toàn tiến trình. Trên 10 nghìn điểm, CPU nhanh hơn cả 108 cấu hình GPU.
+
+| A2, trung vị 162 cấu hình mỗi phương án | Compute | Tổng 5 pha | Cả tiến trình | Efficiency theo SM |
+|---|---:|---:|---:|---:|
+| Atomic | 13,30× | 8,79× | 0,892× | 0,3325 |
+| Shared | 16,78× | 10,52× | 0,898× | 0,4195 |
+
+Với từng phạm vi đo, lấy trung vị thời gian CPU chia trung vị thời gian GPU trên cùng bài toán. Mỗi ô tăng tốc trong bảng là trung vị của các tỷ số đã ghép. Tổng năm pha gồm I/O, khởi tạo, truyền sang GPU, tính toán và truyền về CPU. Wall tính cả các bước ngoài năm pha như khởi động tiến trình và đánh giá SSE.
+
+**Efficiency** được định nghĩa là `E_SM = S_compute / 40` với 40 SM trên Tesla T4. Đây là mức tăng tốc so với CPU chuẩn hóa theo số SM, có thể vượt 1. Giá trị 0,4195 không cho biết GPU bận bao nhiêu phần trăm thời gian. Thay đổi số luồng/block vẫn giữ nguyên 40 SM. Để đánh giá khả năng mở rộng theo SM, cần các phép đo kiểm soát số SM tham gia và mốc một SM.
+
+### Ảnh hưởng của D, K và block size
+
+Shared có tổng năm pha thấp hơn Atomic ở **99/162 cặp**. Mỗi cặp dùng cùng dữ liệu, seed, N, D, K, cách khởi tạo và block. Mỗi mức dưới đây có 54 cặp. Ba hàng là ba cách phân nhóm cùng 162 cặp.
+
+| Yếu tố | Các mức theo thứ tự | Số cặp Shared nhanh hơn theo từng mức |
+|---|---|---|
+| Số chiều D | 3 / 8 / 16 | 39 / 37 / 23 |
+| Số cụm K | 4 / 8 / 16 | 44 / 36 / 19 |
+| Luồng mỗi block | 128 / 256 / 512 | 39 / 39 / 21 |
+
+![Tăng tốc tổng năm pha theo số chiều, số cụm và kích thước block](results/tv3/2026-12-17/report/factors.png)
+
+Khi D và K cùng bằng 16, Shared nhanh hơn ở 3/18 cặp. Với mục tiêu giảm tổng năm pha, có thể thử Shared 128 luồng trước và đối chiếu Atomic khi D hoặc K lớn. Khảo sát dùng một seed nên chưa đánh giá độ ổn định của nghiệm qua nhiều lần chọn tâm khác nhau.
+
+[Bảng theo tham số](results/tv3/2026-12-17/report/factors.csv) · [162 cặp](results/tv3/2026-12-17/report/pairs.csv) · [Hội tụ](results/tv3/2026-12-17/report/convergence.csv) · [Kiểm thử](results/tv3/2026-12-17/checks/)
+
+## Tái tạo phân tích từ CSV có sẵn
+
+Chạy tại thư mục gốc của phiên bản có báo cáo. Các bước sau không cần GPU. Tectonic chỉ cần cho bước biên dịch PDF từ LaTeX. Dùng Arial hoặc DejaVu Sans.
+
+```bash
+python -m pip install -r scripts/requirements.txt
+python scripts/report_final.py
+python -m unittest discover -s tests -p "test_*report*.py" -v
+tectonic --outdir output/pdf docs/report.tex
+```
+
+Script kiểm tra SHA-256, tính lại thống kê và tạo các bảng, hình trong [report/](results/tv3/2026-12-17/report/). Nội dung và bảng trong LaTeX được biên soạn cho phiên 17/12. Nếu thay dữ liệu cần rà soát lại phần diễn giải. Mã benchmark `22fbca6` được dùng để **đo lại trên Colab**. Các tệp phục vụ báo cáo được bổ sung sau phiên đo.
+
+Hai phiên ngày 13/12 cùng mã `80d2f05` chỉ dùng để đối chiếu 100 với 300 vòng. Lệnh `python scripts/report_tv3.py` tái tạo [phân tích lịch sử](results/tv3/README.md) riêng.
 
 ## 1. Cấu trúc Thư mục
 
@@ -43,11 +72,11 @@ Dự án cài đặt, phân tích thiết kế theo mô hình **PCAM** và đán
 
 ---
 
-## 2. Môi trường đo trên Colab ngày 13/12/2026
+## 2. Môi trường đo trên Colab ngày 17/12/2026
 
 | Thành phần | Thông số cấu hình |
 | :--- | :--- |
-| **Nền tảng chạy** | Google Colab (kết nối Google Drive lưu dữ liệu lớn) |
+| **Nền tảng chạy** | Google Colab, có tùy chọn sao lưu vào Drive |
 | **GPU** | NVIDIA Tesla T4 (16 GB GDDR6, Compute Capability `7.5` / `sm_75`) |
 | **CPU** | Intel Xeon @ 2.00 GHz (1 lõi, 2 CPU logic theo máy ảo) |
 | **RAM** | 12 GiB theo `free -h` |
@@ -59,14 +88,14 @@ Dự án cài đặt, phân tích thiết kế theo mô hình **PCAM** và đán
 
 ## 3. Hướng dẫn Cài đặt & Tái lập Thí nghiệm trên Google Colab
 
-**Cách chạy đầy đủ.** Mở [notebook](notebooks/benchmark_colab.ipynb) trong Colab, chọn T4, `MODE="day_du"` và chạy tất cả các ô. `BRANCH="auto"` chọn nhánh đầu tiên có đủ công cụ theo thứ tự main, dev, feat/data-benchmark. Để cố định bản nộp, chọn nhánh cụ thể hoặc nhập SHA 40 ký tự của bản tương thích vào `REVISION`. SHA được ưu tiên hơn nhánh. Kiểm tra commit in ở ô chuẩn bị.
+**Cách chạy đầy đủ.** Mở [notebook](notebooks/benchmark_colab.ipynb) trong Colab, chọn T4, `MODE="day_du"` và chạy tất cả các ô. `BRANCH="auto"` chọn nhánh đầu tiên có đủ công cụ theo thứ tự main, dev, feat/data-benchmark. Để chạy đúng mã đã đo ngày 17/12, đặt `REVISION="22fbca6bf09d41316407ab456911054d126ec365"`. SHA được ưu tiên hơn nhánh. Kiểm tra commit in ở ô chuẩn bị.
 
-A1 gồm 4 quy mô, A2 gồm 3 quy mô. Phiên đầy đủ dự kiến 80 + 1.890 lượt đo, 394 lượt khởi động và xuất `analysis/report.pdf`, bảng CSV cùng biểu đồ tổng hợp trong ZIP. Các bước thủ công bên dưới dành cho chạy từng phần.
+A1 gồm 4 quy mô (10⁴ đến 10⁷), A2 gồm 3 quy mô (10⁴ đến 10⁶) với Random và K-means++. Phiên đầy đủ dự kiến 80 + 1.890 lượt đo, 394 lượt khởi động và xuất `analysis/report.pdf`, bảng CSV cùng biểu đồ tổng hợp trong ZIP. Các bước thủ công bên dưới dành cho chạy từng phần.
 
 ### Bước 1. Chọn nguồn và tải repo
-Trong notebook Google Colab (chọn Runtime -> Change runtime type -> **T4 GPU**):
+Trong Colab, chọn Runtime → Change runtime type → **T4 GPU**. Các đoạn sau dùng ô Python, dành cho chạy thủ công.
 
-```bash
+```python
 # Kiểm tra GPU và phiên bản CUDA
 !nvidia-smi
 !nvcc --version
@@ -78,33 +107,35 @@ if branch not in {"main", "dev", "feat/data-benchmark"}:
     raise ValueError("Kiểm tra lại tên nhánh")
 subprocess.run(["git", "clone", "--branch", branch, "https://github.com/chinhmaiuem/parallel-computing-kmeans.git"], check=True)
 %cd parallel-computing-kmeans
+# Cố định mã nguồn trong bản clone mới của Colab.
+subprocess.run(["git", "checkout", "--detach", "22fbca6bf09d41316407ab456911054d126ec365"], check=True)
 !git rev-parse HEAD
 ```
 
 ### Bước 2: Cài đặt thư viện Python cần thiết
-```bash
+```python
 !pip install -q -r scripts/requirements.txt scikit-learn
 ```
 
 ### Bước 3: Biên dịch mã nguồn C++ / CUDA
-```bash
+```python
 !make clean && make all ARCH=sm_75
 ```
 
 ### Bước 4: Sinh dữ liệu tổng hợp (3 quy mô: $10^4, 10^5, 10^6$ điểm)
-```bash
+```python
 from google.colab import drive
 drive.mount("/content/drive")
 !python3 scripts/generate_data.py --output-dir /content/drive/MyDrive/parallel_project/data
 ```
 
 ### Bước 5: Kiểm thử độ chính xác (Unit Test)
-```bash
+```python
 !make test
 ```
 
 ### Bước 6: Chạy Benchmark tự động ($\ge 5$ lần/cấu hình) và Vẽ biểu đồ
-```bash
+```python
 !python3 scripts/run_benchmark.py --task a1 --sizes 10000 100000 1000000 10000000 --runs 5 --out results/raw/a1.csv
 !python3 scripts/run_benchmark.py --task a2 --data-dir /content/drive/MyDrive/parallel_project/data --max-iters 300 --runs 5 --out results/raw/a2.csv
 # Chỉ dùng 40 SM khi thiết bị đo là Tesla T4.
