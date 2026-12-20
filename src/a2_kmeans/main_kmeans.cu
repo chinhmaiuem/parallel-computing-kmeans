@@ -23,6 +23,8 @@ void print_usage(const char* program) {
               << "  --k <K>                             Mac dinh: 8\n"
               << "  --init <random|kmeans++>             Mac dinh: random\n"
               << "  --block-size <B>                    Mac dinh: 256\n"
+              << "  --grid-blocks <G>                   So block toi da cua grid CUDA.\n"
+              << "                                      Mac dinh: tu dong ceil(N/B)\n"
               << "  --seed <S>                          Mac dinh: 42\n"
               << "  --max-iters <M>                     Mac dinh: 100\n"
               << "  --tol <T>                           Mac dinh: 1e-4\n"
@@ -100,6 +102,8 @@ CliOptions parse_cli(int argc, char** argv) {
             options.config.init_method = parse_init_method(read_value());
         } else if (flag == "--block-size") {
             options.config.block_size = parse_integer(read_value(), flag, 1);
+        } else if (flag == "--grid-blocks") {
+            options.config.grid_blocks = parse_integer(read_value(), flag, 1);
         } else if (flag == "--seed") {
             options.config.seed = parse_integer(read_value(), flag, 0U);
         } else if (flag == "--max-iters") {

@@ -89,8 +89,10 @@ void launch_atomic_assignment(kmeans_cuda::AssignmentLaunch launch, const Datase
 
 KMeansResult kmeans_cuda::run_lloyd(const Dataset& ds, const KMeansConfig& cfg, bool use_shared_memory,
                                    AssignmentLauncher launch_assignment) {
-    if (cfg.max_iters < 1 || !std::isfinite(cfg.tol) || cfg.tol < 0.0f || cfg.block_size < 1) {
-        throw std::invalid_argument("CUDA K-means can max_iters >= 1, tol huu han >= 0 va block_size >= 1");
+    if (cfg.max_iters < 1 || !std::isfinite(cfg.tol) || cfg.tol < 0.0f || cfg.block_size < 1 ||
+        cfg.grid_blocks < 0) {
+        throw std::invalid_argument("CUDA K-means can max_iters >= 1, tol huu han >= 0, "
+                                    "block_size >= 1 va grid_blocks >= 0");
     }
 
     KMeansResult result;
@@ -113,8 +115,15 @@ KMeansResult kmeans_cuda::run_lloyd(const Dataset& ds, const KMeansConfig& cfg, 
         throw std::invalid_argument("block_size vuot gioi han so luong luong cua GPU");
     }
 
+    if (cfg.grid_blocks > device.maxGridSize[0]) {
+        throw std::invalid_argument("grid_blocks vuot gioi han so block cua grid tren GPU");
+    }
+    // grid_blocks > 0 đặt trần số block cho mọi kernel để khảo sát theo số tài nguyên.
+    // Grid-stride loop bảo đảm mọi điểm và mọi tọa độ tâm vẫn được xử lý với trần bất kỳ.
+    const int max_blocks = cfg.grid_blocks > 0 ? cfg.grid_blocks : device.maxGridSize[0];
+
     const std::size_t coordinate_count = result.centroids.size();
-    AssignmentLaunch assignment{grid_size_for(ds.N, cfg.block_size, device.maxGridSize[0]),
+    AssignmentLaunch assignment{grid_size_for(ds.N, cfg.block_size, max_blocks),
                                 cfg.block_size, 0};
     if (use_shared_memory) {
         const std::size_t count_bytes = static_cast<std::size_t>(cfg.K) * sizeof(int);
@@ -126,7 +135,7 @@ KMeansResult kmeans_cuda::run_lloyd(const Dataset& ds, const KMeansConfig& cfg, 
         }
         assignment.shared_bytes = coordinate_count * sizeof(double) + count_bytes;
     }
-    const int update_blocks = grid_size_for(coordinate_count, cfg.block_size, device.maxGridSize[0]);
+    const int update_blocks = grid_size_for(coordinate_count, cfg.block_size, max_blocks);
     DeviceBuffer<float> points(ds.data.size());
     DeviceBuffer<float> centroids(coordinate_count);
     DeviceBuffer<double> sums(coordinate_count);

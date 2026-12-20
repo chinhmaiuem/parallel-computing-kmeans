@@ -31,6 +31,7 @@ struct KMeansConfig {
     int max_iters = 100;                         // Số vòng lặp tối đa
     float tol = 1e-4f;                           // Ngưỡng dịch chuyển tâm để dừng hội tụ
     int block_size = 256;                        // Kích thước CUDA block (128, 256, 512)
+    int grid_blocks = 0;                         // Số block tối đa của grid CUDA; 0 = tự động ceil(N / B)
     unsigned int seed = 42;                      // Seed tái lập ngẫu nhiên
     InitMethod init_method = InitMethod::RANDOM; // Random hoặc K-means++
     KMeansBackend backend = KMeansBackend::CPU;  // CPU, CUDA_ATOMIC hoặc CUDA_SHMEM
