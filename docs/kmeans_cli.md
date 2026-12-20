@@ -13,6 +13,36 @@ Mỗi lượt chạy thành công in một dòng CSV 14 cột. `--header` thêm 
 
 `io_ms` đo thời gian đọc `.bin`. Backend ghi `init_ms`, `h2d_ms`, `compute_ms` và `d2h_ms`. Hai bản GPU khởi tạo ngữ cảnh CUDA trước vùng đo. `total_ms` là tổng năm cột thời gian, còn `wall_ms` trong runner đo cả tiến trình. SSE cuối được tính chung trên host và nằm ngoài `compute_ms`.
 
+## Giới hạn số block của grid (`--grid-blocks`)
+
+`--grid-blocks G` đặt trần `G` cho số block của mọi kernel CUDA trong một lần chạy: gán/cộng dồn, cập nhật tâm và gán nhãn cuối. Mặc định (không truyền cờ), số block là `ceil(N / B)` như trước. Nhờ grid-stride loop, kết quả không phụ thuộc `G`: cùng số vòng, nhãn và SSE. Bản CPU nhận cờ nhưng bỏ qua, giống `--block-size`. CSV giữ nguyên 14 cột, nên script chạy thí nghiệm phải tự ghi giá trị `G` đã truyền.
+
+Cờ này phục vụ thí nghiệm efficiency theo số tài nguyên, $E(p) = T(1) / (p \cdot T(p))$. Trên Tesla T4 (compute capability 7.5), một SM chứa tối đa 1024 luồng. Với `--block-size 1024`, mỗi SM vì vậy chỉ nhận được một block, và `G = p ≤ 40` block chiếm đúng `p` SM. Với block nhỏ hơn, bộ lập lịch có thể xếp nhiều block lên cùng một SM, nên `G` không còn bằng số SM. Nếu kernel cần quá 64 thanh ghi mỗi luồng, launch với 1024 luồng sẽ báo `too many resources requested`; kiểm tra bằng `nvcc ... -Xptxas -v` trước khi đo.
+
+```bash
+nvidia-smi --query-gpu=name,driver_version --format=csv
+nproc; free -h; uname -r; nvcc --version
+data=build/data_final/customers_n1000000_d8.bin
+out=build/a2_grid_scaling.csv
+first=1
+for algo in cuda_atomic cuda_shmem; do
+  for K in 4 16; do
+    for G in 1 2 4 8 16 32 40; do
+      ./build/bin/a2_kmeans --input "$data" --algo "$algo" --k "$K" --init kmeans++ \
+          --block-size 1024 --grid-blocks "$G" --seed 42 --max-iters 300 >/dev/null  # warm-up
+      for run in 1 2 3 4 5; do
+        line=$(./build/bin/a2_kmeans --input "$data" --algo "$algo" --k "$K" --init kmeans++ \
+          --block-size 1024 --grid-blocks "$G" --seed 42 --max-iters 300 --header)
+        if [ "$first" = 1 ]; then echo "grid_blocks,run,$(echo "$line" | head -1)" > "$out"; first=0; fi
+        echo "$G,$run,$(echo "$line" | tail -1)" >> "$out"
+      done
+    done
+  done
+done
+```
+
+Từ CSV, lấy trung vị `compute_ms` theo từng `(algo, K, G)`, rồi tính $S(p) = T(1)/T(p)$ và $E(p) = S(p)/p$ với $p = G$. Mốc $T(1)$ là chính chương trình GPU chạy trên một SM, nên các đơn vị xử lý đồng nhất đúng như giả định của định nghĩa $E = S/p$, và thông thường $E(p) \le 1$. Giá trị giảm dần theo `p` phản ánh chi phí đồng bộ, tranh chấp atomic và phần không song song hóa. $E(p) > 1$ chỉ có thể do hiệu ứng bộ nhớ đệm (L2 dùng chung) và cần được giải thích riêng nếu xuất hiện.
+
 ## Kiểm tra giao ước trước khi bàn giao
 
 ```bash
