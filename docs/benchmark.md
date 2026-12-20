@@ -16,17 +16,26 @@ Phiên ngày 17/12 dùng `22fbca6` với CPU gán lại nhãn theo tâm cuối t
 
 ## Chạy Colab và đọc kết quả
 
-Trong [notebook](../notebooks/benchmark_colab.ipynb), chọn `BRANCH` hoặc giữ `auto` để ưu tiên main, dev rồi feat/data-benchmark có đầy đủ công cụ. Nếu nhập `REVISION`, notebook dùng SHA 40 ký tự đó và dừng khi thiếu công cụ, không chuyển sang nhánh khác. Kiểm tra commit ở ô chuẩn bị. Các commit trước khi có `session_figures.py` cần dùng notebook cùng thời điểm.
+Trong [notebook](../notebooks/benchmark_colab.ipynb), giữ mặc định `BRANCH="feat/data-benchmark"` và `REVISION=""` cho đợt K lớn. Có thể chọn `auto` để ưu tiên main, dev rồi feat/data-benchmark có đầy đủ công cụ. Nếu nhập `REVISION`, notebook dùng SHA 40 ký tự đó và dừng khi thiếu công cụ, không chuyển sang nhánh khác. Kiểm tra commit ở ô chuẩn bị. Các commit trước khi có `session_figures.py` cần dùng notebook cùng thời điểm.
 
 | Chế độ | A1 | A2 | Lượt khởi động |
 |---|---:|---:|---:|
-| day_du | 16 cấu hình × 5 = 80 | 378 cấu hình × 5 = 1.890 | 394 |
+| day_du | 16 cấu hình × 5 = 80 | 378 × 5 = 1.890 chính và 42 × 5 = 210 K lớn | 436 |
 | nhanh | 10 lượt | 30 lượt | 8 |
 | mau | Bỏ qua | Đọc CSV 15 dòng của TV2 | 0 |
 
 Mỗi đợt thành công được sao lưu vào Drive nếu bật `SAVE_DRIVE`. Khi phiên còn hoạt động có thể chạy lại ô thu thập. Không ghép đợt đo từ máy ảo khác. Phiên 17/12 mất khoảng 30 phút 32 giây từ lúc tạo phiên đến khi ghi index. Thời gian phụ thuộc máy ảo. Để chạy đúng mã gốc, đặt `REVISION="22fbca6bf09d41316407ab456911054d126ec365"`.
 
 Trong ZIP mới của `day_du`, xem `analysis/report.pdf`, `a1_scaling.png`, `a2_scaling.png`, `initialization.png` và các bảng cùng thư mục. Khi cần, giải nén ZIP ở một thư mục mới và chạy `python scripts/session_figures.py DUONG_DAN_THU_MUC_PHIEN` để tạo lại từ một phiên đầy đủ. Kiểm tra `a2_review.csv` trước khi kết luận. Giữ nguyên thư mục phiên trong Git, kể cả các file thuộc `analysis_sha256`.
+
+<a id="k-lon"></a>
+## Đo bổ sung K lớn trong cùng phiên
+
+Ô 3b của `day_du` dùng bản sao duy nhất của `customers_n100000_d8.bin` trong thư mục `data_k_lon`. Notebook kiểm tra SHA-256 của dữ liệu và chương trình A2 với đợt chính. Giữ seed 42, Random và K-means++, block 128/256/512, ngưỡng 0,0001 và giới hạn 300 vòng. Ba giá trị K = 32, 64, 128 tạo 42 cấu hình, 42 lượt khởi động và 210 lượt đo. Phiên 17/12 chưa có các lượt bổ sung này.
+
+- ZIP cuối chứa `a2_k_lon/a2_k_lon.csv` và toàn bộ `a2_k_lon/a2_k_lon.logs/`. Nếu bật Drive, mở `a2_k_lon.zip` để lấy riêng phần này. Khi gặp lỗi và phiên còn hoạt động, chạy lại ô 3b trước khi xuất ZIP.
+- Bảng `summary_n100000_d8.csv` và `pairs_n100000_d8.csv` ghép sáu mức K trên đúng ma trận này. Với từng K, so trung vị 5 lượt của Atomic và Shared theo từng cách khởi tạo và block, tổng cộng 6 cặp. Đọc riêng `atomic_wins_compute_ms` và `atomic_wins_total_ms`. Cột `review` đánh dấu trường hợp chạm giới hạn hoặc lệch SSE trên 0,1%. Kiểm tra các dòng đó trước khi kết luận.
+- `a2.csv`, `a2_quality.csv`, `analysis/report.pdf` và thống kê chính vẫn dành cho K = 4, 8, 16. Kiểm tra `index.json` mục `a2_k_lon` khi nhận ZIP.
 
 ## Cài đặt và kiểm tra độc lập GPU
 

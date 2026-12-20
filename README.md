@@ -88,9 +88,11 @@ Hai phiên ngày 13/12 cùng mã `80d2f05` chỉ dùng để đối chiếu 100 
 
 ## 3. Hướng dẫn Cài đặt & Tái lập Thí nghiệm trên Google Colab
 
-**Cách chạy đầy đủ.** Mở [notebook](notebooks/benchmark_colab.ipynb) trong Colab, chọn T4, `MODE="day_du"` và chạy tất cả các ô. `BRANCH="auto"` chọn nhánh đầu tiên có đủ công cụ theo thứ tự main, dev, feat/data-benchmark. Để chạy đúng mã đã đo ngày 17/12, đặt `REVISION="22fbca6bf09d41316407ab456911054d126ec365"`. SHA được ưu tiên hơn nhánh. Kiểm tra commit in ở ô chuẩn bị.
+**Cách chạy đầy đủ.** Mở [notebook](notebooks/benchmark_colab.ipynb) trong Colab, chọn T4, `MODE="day_du"`, `BRANCH="feat/data-benchmark"`, `REVISION=""` và chạy tất cả các ô. `BRANCH="auto"` chọn nhánh đầu tiên có đủ công cụ theo thứ tự main, dev, feat/data-benchmark. Để chạy đúng mã đã đo ngày 17/12, đặt `REVISION="22fbca6bf09d41316407ab456911054d126ec365"`. SHA được ưu tiên hơn nhánh. Kiểm tra commit in ở ô chuẩn bị.
 
-A1 gồm 4 quy mô (10⁴ đến 10⁷), A2 gồm 3 quy mô (10⁴ đến 10⁶) với Random và K-means++. Phiên đầy đủ dự kiến 80 + 1.890 lượt đo, 394 lượt khởi động và xuất `analysis/report.pdf`, bảng CSV cùng biểu đồ tổng hợp trong ZIP. Các bước thủ công bên dưới dành cho chạy từng phần.
+A1 gồm 4 quy mô (10⁴ đến 10⁷), A2 gồm 3 quy mô (10⁴ đến 10⁶) với Random và K-means++. Bộ chính gồm 80 + 1.890 lượt đo. Ô 3b chạy thêm 210 lượt với K = 32, 64, 128 trên cùng tệp N = 100.000, D = 8. Tổng cộng 2.180 lượt đo và 436 lượt khởi động. Phần này bổ sung sau phiên 17/12 và không thay đổi số liệu báo cáo cũ.
+
+ZIP cuối chứa bộ chính và thư mục riêng `a2_k_lon/` gồm `a2_k_lon.csv`, `a2_k_lon.logs/` cùng bảng so sánh sáu mức K. Nếu bật Drive, notebook còn sao lưu riêng `a2_k_lon.zip`. Xem [chi tiết ô 3b](docs/benchmark.md#k-lon). Các bước thủ công bên dưới dành cho chạy từng phần của bộ chính.
 
 ### Bước 1. Chọn nguồn và tải repo
 Trong Colab, chọn Runtime → Change runtime type → **T4 GPU**. Các đoạn sau dùng ô Python, dành cho chạy thủ công.

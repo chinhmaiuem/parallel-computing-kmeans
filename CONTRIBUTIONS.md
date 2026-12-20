@@ -12,18 +12,18 @@
 | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Nguyễn Đình Chính | 20237306 | `chinhmaiuem` | **Nhóm trưởng, Kiến trúc PCAM & Bài A1** | `feat/a1-and-baseline`, `docs/pcam` | - Quản lý Repo GitHub, duyệt Pull Request vào `dev`/`main`, theo dõi tiến độ trên GitHub Projects.<br>- Viết khung header giao ước (`include/common.hpp`, `include/timer.hpp`, `src/a2_kmeans/kmeans.hpp`) và `Makefile`.<br>- Thiết kế sơ đồ 4 bước **PCAM** (Draw.io) cho Bài A1 và Bài A2.<br>- Cài đặt trọn vẹn **Bài A1** (CPU `C++17` + CUDA) và **K-means tuần tự CPU** (`kmeans_cpu.cpp`).<br>- Viết bộ Unit Test (`tests/test_correctness.py`) đối chiếu tâm cụm & SSE giữa CPU, CUDA và `scikit-learn`. |
 | 2 | *[Đinh Công Khang]* | *[20237351]* | `@[DinhCongKhang2005]` | **Phụ trách CUDA & Tối ưu hóa (Bài A2)** | `feat/a2-cuda-kernels` | - Cài đặt 2 phương pháp khởi tạo tâm: **Random** và **K-means++** (`kmeans_init.cu`).<br>- Cài đặt K-means song song CUDA biến thể **Global Memory `atomicAdd`** (`kmeans_cuda_atomic.cu`).<br>- Cài đặt K-means song song CUDA biến thể **Shared Memory cục bộ + Reduction** (`kmeans_cuda_shmem.cu`).<br>- Tích hợp đo thời gian tách bạch 4 pha (`I/O`, `Init`, `H2D/D2H`, `Kernel Compute`) bằng `cudaEvent` & `std::chrono` trong `main_kmeans.cu`. |
-| 3 | *[Thành viên 3]* | *[MSSV]* | `huyng5555` | **Phụ trách Dữ liệu, Benchmark & Tài liệu** | `feat/data-benchmark`, `docs/report` | - Viết script sinh dữ liệu tổng hợp mô phỏng **hành vi khách hàng** (RFM / đa chiều) ở 3 quy mô $10^4, 10^5, 10^6$ khách hàng xuất ra `.bin` (`scripts/generate_data.py`).<br>- Viết script chạy thực nghiệm tự động $\ge 5$ lần/cấu hình trên Google Colab T4, xuất `.csv` (`scripts/run_benchmark.py`).<br>- Viết script tính thống kê (**Median, Min-Max, IQR**) và vẽ biểu đồ Speedup, Efficiency, phân rã thời gian, SSE (`scripts/plot_results.py`).<br>- Hoàn thiện Notebook Colab, `README.md`, `AI_USAGE.md`, Báo cáo LaTeX & Slide thuyết trình. |
+| 3 | Nguyễn Văn Thành Huy | 20237347 | `huyng5555` | **Phụ trách Dữ liệu, Benchmark & Tài liệu** | `feat/data-benchmark`, `docs/report` | - Viết script sinh dữ liệu tổng hợp mô phỏng **hành vi khách hàng** (RFM / đa chiều) ở 3 quy mô $10^4, 10^5, 10^6$ khách hàng xuất ra `.bin` (`scripts/generate_data.py`).<br>- Viết script chạy thực nghiệm tự động $\ge 5$ lần/cấu hình trên Google Colab T4, xuất `.csv` (`scripts/run_benchmark.py`).<br>- Viết script tính thống kê (**Median, Min-Max, IQR**) và vẽ biểu đồ Speedup, Efficiency, phân rã thời gian, SSE (`scripts/plot_results.py`).<br>- Hoàn thiện Notebook Colab, `README.md`, `AI_USAGE.md`, Báo cáo LaTeX & Slide thuyết trình. |
 
 > **Ghi chú:** Các thành viên cập nhật đầy đủ Họ tên, MSSV, tài khoản GitHub và ghi nhận lịch sử commit có ý nghĩa trên nhánh riêng trước khi tạo Pull Request vào `dev`.
 
 ## Tiến độ thành viên 3 — 2026-12-17
 
 - Đã đồng bộ cách gán nhãn cuối của CPU, bổ sung [dữ liệu mẫu](tests/sample_data/), thêm lựa chọn nhánh và SHA cho Colab, tách quy mô A1/A2 và tự động xuất PDF cùng biểu đồ theo phiên.
-- Số liệu thực nghiệm đã lưu thuộc phiên ngày 13/12. Chưa đo lại trên T4 sau khi đổi CPU và bổ sung A1 ở 10 triệu phần tử.
+- Đã [đo lại trên T4](results/tv3/2026-12-17/) với mã `22fbca6` sau bản sửa CPU. Phiên gồm 80 lượt A1 (tới 10 triệu phần tử) và 1.890 lượt A2, giới hạn 300 vòng. Đã cập nhật [báo cáo](output/pdf/report.pdf) và README.
 
 ## Lịch sử tiến độ thành viên 3 — 2026-12-13
 
-- Hoàn thành hai phiên đo trên Tesla T4 với giới hạn 100 và 300 vòng. Dùng [kết quả 300 vòng](results/tv3/) làm bản chính.
+- Hoàn thành hai phiên đo trên Tesla T4 với giới hạn 100 và 300 vòng. Dùng [kết quả 300 vòng](results/tv3/300/) để đối chiếu giới hạn 100 vòng trên cùng mã cũ.
 - Phân tích tốc độ, SSE, hội tụ và tốc độ chuẩn hóa theo 40 SM. Đã có [báo cáo thực nghiệm TV3](output/pdf/report.pdf), mã LaTeX và [dàn ý thuyết trình](docs/slides_outline.md).
 - Nhóm còn cần tổng hợp báo cáo chung và slide. Thành viên 3 tự bổ sung họ tên và MSSV.
 
