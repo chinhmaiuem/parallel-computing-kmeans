@@ -64,6 +64,30 @@ void test_canceling_sums_and_empty_clusters() {
     require(tied.iters == 1 && tied.sse == 0.0, "Phai dung ngay khi shift_sq = tol^2 = 0");
 }
 
+void test_grid_block_cap() {
+    // Với ít block, mỗi block cộng dồn nhiều điểm thuộc nhiều lượt grid-stride
+    // trước khi gộp; kết quả phải khớp bản atomic cùng trần và bản không đặt trần.
+    Dataset ds{513, 3, {}};
+    for (int point = 0; point < ds.N; ++point) {
+        const float group = static_cast<float>(100 * (point % 3));
+        ds.data.insert(ds.data.end(), {group + point % 4, group - point % 5, group});
+    }
+
+    KMeansConfig cfg;
+    cfg.K = 3;
+    cfg.block_size = 32;
+    cfg.init_method = InitMethod::KMEANS_PP;
+    const KMeansResult uncapped = compare_with_atomic(ds, cfg);
+    for (int grid_blocks : {1, 2, 5, 40}) {
+        cfg.grid_blocks = grid_blocks;
+        const KMeansResult capped = compare_with_atomic(ds, cfg);
+        require(capped.iters == uncapped.iters, "Tran grid lam doi so vong lap");
+        require(capped.labels == uncapped.labels, "Tran grid lam doi nhan");
+        require(std::abs(capped.sse - uncapped.sse) <= 1e-8 * (1.0 + uncapped.sse),
+                "Tran grid lam doi SSE");
+    }
+}
+
 Dataset make_boundary_data(int rows, int dimensions) {
     Dataset ds{rows, dimensions, {}};
     for (int row = 0; row < rows; ++row) {
@@ -107,6 +131,7 @@ int main() {
         test_multiple_blocks_and_partial_block();
         test_canceling_sums_and_empty_clusters();
         test_shared_memory_limit();
+        test_grid_block_cap();
         std::cout << "Kiem thu CUDA Shared Memory: dat.\n";
         return 0;
     } catch (const std::exception& error) {

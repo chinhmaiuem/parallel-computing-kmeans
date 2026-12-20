@@ -91,6 +91,36 @@ void test_final_labels_after_iteration_limit() {
     require(std::abs(gpu.sse - 22.29) < 1e-5, "SSE chua tinh theo nhan cuoi");
 }
 
+void test_grid_block_cap_keeps_cpu_result() {
+    // K * D = 64 tọa độ tâm vượt G * B = 32 khi G = 1, nên cả kernel gán lẫn kernel
+    // cập nhật đều phải đi qua grid-stride loop nhiều lượt.
+    Dataset ds{1000, 8, {}};
+    for (int point = 0; point < ds.N; ++point) {
+        const float group = static_cast<float>(50 * (point % 8));
+        for (int dim = 0; dim < ds.D; ++dim) {
+            ds.data.push_back(group + static_cast<float>((point * 7 + dim) % 5));
+        }
+    }
+
+    KMeansConfig cfg;
+    cfg.K = 8;
+    cfg.block_size = 32;
+    cfg.init_method = InitMethod::KMEANS_PP;
+    for (int grid_blocks : {1, 2, 3, 7, 40}) {
+        cfg.grid_blocks = grid_blocks;
+        compare_with_cpu(ds, cfg);
+    }
+
+    cfg.grid_blocks = -1;
+    bool rejected = false;
+    try {
+        run_kmeans_cuda_atomic(ds, cfg);
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    require(rejected, "grid_blocks am phai bi tu choi");
+}
+
 }  // namespace
 
 int main() {
@@ -100,6 +130,7 @@ int main() {
         test_points_from_multiple_blocks_in_one_cluster();
         test_empty_clusters_keep_old_centroids();
         test_final_labels_after_iteration_limit();
+        test_grid_block_cap_keeps_cpu_result();
         std::cout << "Kiem thu CUDA atomicAdd: dat.\n";
         return 0;
     } catch (const std::exception& error) {

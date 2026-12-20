@@ -49,6 +49,19 @@ class TestKMeansCli(unittest.TestCase):
                     self.assertEqual(float(row["h2d_ms"]), 0.0)
                     self.assertEqual(float(row["d2h_ms"]), 0.0)
 
+    def test_grid_blocks_cap_keeps_result_and_csv_schema(self):
+        for backend in ("cuda_atomic", "cuda_shmem"):
+            for grid_blocks in (1, 2):
+                with self.subTest(backend=backend, grid_blocks=grid_blocks):
+                    proc = self.run_cli("--input", self.data_path, "--algo", backend, "--k", 2,
+                                        "--init", "kmeans++", "--block-size", 32,
+                                        "--grid-blocks", grid_blocks, "--header")
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    header, record = list(csv.reader(proc.stdout.splitlines()))
+                    self.assertEqual(tuple(header), CSV_FIELDS)
+                    row = dict(zip(header, record))
+                    self.assertAlmostEqual(float(row["sse"]), 4.0, delta=1e-6)
+
     def test_default_cpu_writes_only_data_without_header(self):
         proc = self.run_cli("--input", self.data_path, "--k", 2)
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -61,6 +74,7 @@ class TestKMeansCli(unittest.TestCase):
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(proc.stdout, "")
         self.assertIn("--input", proc.stderr)
+        self.assertIn("--grid-blocks", proc.stderr)
 
     def test_invalid_input_and_flags_keep_stdout_empty(self):
         truncated = self.data_path.with_name("truncated.bin")
@@ -74,6 +88,8 @@ class TestKMeansCli(unittest.TestCase):
             (("--input", self.data_path, "--algo", "gpu"), "--algo"),
             (("--input", self.data_path, "--init", "uniform"), "--init"),
             (("--input", self.data_path, "--block-size", 0), "--block-size"),
+            (("--input", self.data_path, "--algo", "cuda_atomic", "--grid-blocks", 0), "--grid-blocks"),
+            (("--input", self.data_path, "--grid-blocks", "2x"), "--grid-blocks"),
             (("--input", self.data_path, "--max-iters", 0), "--max-iters"),
             (("--input", self.data_path, "--seed", -1), "--seed"),
             (("--input", self.data_path, "--seed", 4294967296), "--seed"),
