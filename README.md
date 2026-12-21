@@ -4,6 +4,12 @@
 
 **[Báo cáo chính thức của phiên 17/12, 15 trang](output/pdf/report.pdf)** · [Mã LaTeX](docs/report.tex) · [Dữ liệu và nhật ký](results/tv3/2026-12-17/) · [Notebook Colab](notebooks/benchmark_colab.ipynb) · [Quy trình đo](docs/benchmark.md) · [Mẫu đầu vào](tests/sample_data/README.md)
 
+## Kết quả mới nhất ngày 21/12/2026
+
+[Phiên đo đầy đủ](results/tv3/2026-12-21/) · [CSV K lớn](results/tv3/2026-12-21/a2_k_lon/a2_k_lon.csv) · [Tải CSV và toàn bộ log K lớn](results/tv3/2026-12-21/a2_k_lon/a2_k_lon.zip) · [So sánh theo cặp](results/tv3/2026-12-21/a2_k_lon/pairs_n100000_d8.csv)
+
+Phiên T4 tại commit `effb781` có 2.180 lượt đo. Trên cùng 100.000 điểm, 8 chiều, Atomic có thời gian tính toán thấp hơn Shared ở **17/18 cặp** với K = 32, 64, 128. Nếu tính tổng năm pha, Atomic nhanh hơn ở **16/18 cặp**. Báo cáo 15 trang và các số liệu dưới đây thuộc phiên 17/12.
+
 ## Kết quả ngày 17/12/2026
 
 Phiên đầy đủ trên Tesla T4 dùng mã nguồn `22fbca6`, seed 42, ngưỡng `1e-4`, tối đa 300 vòng. Mỗi cấu hình chạy một lượt khởi động và 5 lượt đo. Có 16 cấu hình A1 và 378 cấu hình A2, tổng cộng **1.970 lượt đo**. Bản CPU trong phiên này đã gán lại nhãn theo tâm cuối.

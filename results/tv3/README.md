@@ -1,6 +1,10 @@
 # Thực nghiệm K-means và tích vô hướng trên Tesla T4
 
-## Phiên chính ngày 17/12/2026
+## Phiên mới nhất ngày 21/12/2026
+
+[Phiên T4 trên mã `effb781`](2026-12-21/) gồm 80 lượt A1, 1.890 lượt A2 chính và 210 lượt K lớn. [Tải CSV và log K lớn](2026-12-21/a2_k_lon/a2_k_lon.zip) hoặc [xem 36 cặp trên cùng ma trận](2026-12-21/a2_k_lon/pairs_n100000_d8.csv). Giữ riêng kết quả của từng phiên.
+
+## Phiên dùng trong báo cáo ngày 17/12/2026
 
 [Báo cáo đầy đủ](../../output/pdf/report.pdf) sử dụng [phiên 300 vòng ngày 17/12](2026-12-17/) đo trên mã nguồn `22fbca6bf09d41316407ab456911054d126ec365`. Phiên gồm 80 lượt A1 và 1.890 lượt A2, sau 394 lượt khởi động. Hai phiên cũ vẫn ở `100/` và `300/` để đối chiếu giới hạn dừng trên cùng mã cũ.
 

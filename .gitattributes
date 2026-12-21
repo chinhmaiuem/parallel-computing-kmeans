@@ -3,5 +3,8 @@
 results/tv3/** text eol=lf
 results/tv3/**/*.png binary
 results/tv3/**/*.pdf binary
+results/tv3/**/*.zip binary
+# Preserve the runner's CRLF bytes for the SHA-256 in the Colab index.
+results/tv3/2026-12-21/a2_k_lon/a2_k_lon.csv -text !eol
 tests/sample_data/*.bin binary
 tests/sample_data/*.csv text eol=lf

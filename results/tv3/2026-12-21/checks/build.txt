@@ -1,0 +1,2 @@
+nvcc -std=c++17 -O3 -arch=sm_75 -Iinclude --use_fast_math src/a1_dot_product/dot_cpu.cpp src/a1_dot_product/dot_cuda.cu src/a1_dot_product/main_dot.cu -o build/bin/a1_dot
+nvcc -std=c++17 -O3 -arch=sm_75 -Iinclude --use_fast_math src/a2_kmeans/kmeans_cpu.cpp src/a2_kmeans/kmeans_init.cu src/a2_kmeans/kmeans_cuda_atomic.cu src/a2_kmeans/kmeans_cuda_shmem.cu src/a2_kmeans/main_kmeans.cu -o build/bin/a2_kmeans

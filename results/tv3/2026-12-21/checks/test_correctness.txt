@@ -1,0 +1,11 @@
+test_matches_numpy_dot_via_binary_input (__main__.TestA1DotProductCorrectness.test_matches_numpy_dot_via_binary_input) ... ok
+test_seeded_generation_and_invalid_block_size (__main__.TestA1DotProductCorrectness.test_seeded_generation_and_invalid_block_size) ... ok
+test_cpu_and_cuda_variants_match_sklearn_sse (__main__.TestA2KMeansCorrectness.test_cpu_and_cuda_variants_match_sklearn_sse) ... ok
+test_edge_cases_k1_and_empty_clusters_no_nan (__main__.TestA2KMeansCorrectness.test_edge_cases_k1_and_empty_clusters_no_nan) ... ok
+test_binary_roundtrip_little_endian (__main__.TestBinaryAndCsvContract.test_binary_roundtrip_little_endian) ... ok
+test_csv_parser_detects_bad_total (__main__.TestBinaryAndCsvContract.test_csv_parser_detects_bad_total) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 7.487s
+
+OK

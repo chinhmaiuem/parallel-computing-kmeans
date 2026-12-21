@@ -1,0 +1,23 @@
+{
+  "seed": 42,
+  "distribution": "synthetic lognormal mixture, z-score",
+  "datasets": [
+    {
+      "file": "customers_n10000_d3.bin",
+      "N": 10000,
+      "D": 3,
+      "clusters": 8,
+      "sha256": "5f2bec6269f0acf9ef85f5d0899581c7b2f89f0a43b4f2394c98c249350f9acf",
+      "mean": [
+        2.0418626206971076,
+        2.354624575400344,
+        3.4017861061985815
+      ],
+      "scale": [
+        1.502911776714266,
+        2.387181530195074,
+        3.0028700917277225
+      ]
+    }
+  ]
+}
